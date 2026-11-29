@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flyff Flight Rig Studio — Demo 3D Autocontenida</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+    }
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    .top-banner {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      max-width: min(460px, calc(100vw - 32px));
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+    }
+    .top-banner h1 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .top-banner .meta {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .link-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-row a {
+      color: #1d4ed8;
+      font-weight: 600;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 270px;
+    }
+    .link-row a:hover { text-decoration: underline; }
+    .link-label {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .dock-wrap {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: min(960px, 95vw);
+      width: max-content;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dock-wrap.collapsed {
+      transform: translateX(-50%) translateY(calc(100% - 34px));
+    }
+    .dock-toggle {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .dock {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn.primary {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .btn.primary:hover { background: #1e293b; }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #334155;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    input[type="range"] {
+      width: 82px;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <aside class="top-banner" aria-label="Panel de descarga directa">
+    <h1>Flyff Winged Flight Rig</h1>
+    <div class="meta" id="charInfo">Acróbata Celeste · Alas: angel · Pelo: spiky</div>
+    <div class="link-box">
+      <div class="link-row">
+        <span class="link-label">LINK DIRECTO ANIMACIÓN:</span>
+        <a id="directAnimLink" href="#" download="flyff_flight_animations.glb">Generando Blob...</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">LINK DIRECTO HTML:</span>
+        <a id="directHtmlLink" href="#" download="flyff_flight_demo.html">Generando Blob...</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="dock-wrap" id="dockWrap">
+    <button class="dock-toggle" id="btnToggleDock" type="button">Ocultar controles</button>
+    <div class="dock">
+      <div class="seg" role="tablist" aria-label="Selector de animación">
+        <button type="button" data-anim="IdleAlas" class="active">IdleAlas</button>
+        <button type="button" data-anim="Despegue">Despegue</button>
+        <button type="button" data-anim="Vuelo">Vuelo</button>
+        <button type="button" data-anim="Flotar">Flotar</button>
+      </div>
+
+      <button type="button" class="btn" id="btnPlayPause">Pausar</button>
+
+      <label class="ctrl-group">
+        Velocidad <span id="speedVal" style="font-variant-numeric:tabular-nums">1.00x</span>
+        <input type="range" id="speedSlider" min="0.25" max="2.0" step="0.05" value="1.0" />
+      </label>
+
+      <label class="ctrl-group">
+        <input type="checkbox" id="chkAutoRotate" /> Auto-rotar
+      </label>
+
+      <label class="ctrl-group">
+        <input type="checkbox" id="chkGround" checked /> Suelo
+      </label>
+
+      <button type="button" class="btn" id="btnRandomize">Randomizar personaje/alas</button>
+      <button type="button" class="btn primary" id="btnDownloadAnim">Descargar animación</button>
+      <button type="button" class="btn" id="btnDownloadHtml">Descargar HTML</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const ARCHETYPES = [
+      { label: 'Acróbata Celeste', skinTone: '#ffe0cc', hairColors: ['#38bdf8', '#f59e0b', '#fb7185', '#fef08a'], eyeColors: ['#0284c7', '#7c3aed', '#059669'], primaryColor: '#0ea5e9', secondaryColor: '#f8fafc', accentColor: '#fbbf24', wingPrimary: '#f8fafc', wingSecondary: '#7dd3fc', wingGlow: '#38bdf8' },
+      { label: 'Mago Astral', skinTone: '#fde2d0', hairColors: ['#818cf8', '#f472b6', '#e2e8f0', '#a78bfa'], eyeColors: ['#6366f1', '#ec4899', '#0ea5e9'], primaryColor: '#4f46e5', secondaryColor: '#1e1b4b', accentColor: '#facc15', wingPrimary: '#c4b5fd', wingSecondary: '#818cf8', wingGlow: '#a855f7' },
+      { label: 'Espada Carmesí', skinTone: '#f9d6be', hairColors: ['#ef4444', '#1e293b', '#f97316', '#fde047'], eyeColors: ['#dc2626', '#f59e0b', '#0284c7'], primaryColor: '#dc2626', secondaryColor: '#1e293b', accentColor: '#f59e0b', wingPrimary: '#334155', wingSecondary: '#ef4444', wingGlow: '#f97316' },
+      { label: 'Ringmaster Esmeralda', skinTone: '#ffe4d2', hairColors: ['#10b981', '#fde68a', '#fb923c', '#f8fafc'], eyeColors: ['#059669', '#0ea5e9', '#d97706'], primaryColor: '#10b981', secondaryColor: '#fffbeb', accentColor: '#f59e0b', wingPrimary: '#ecfdf5', wingSecondary: '#34d399', wingGlow: '#10b981' },
+      { label: 'Bufón Sakura', skinTone: '#ffe5d9', hairColors: ['#f43f5e', '#f9a8d4', '#a855f7', '#fef3c7'], eyeColors: ['#e11d48', '#8b5cf6', '#0ea5e9'], primaryColor: '#ec4899', secondaryColor: '#fdf2f8', accentColor: '#facc15', wingPrimary: '#fbcfe8', wingSecondary: '#f472b6', wingGlow: '#ec4899' },
+      { label: 'Serafín Solar', skinTone: '#f7d2b8', hairColors: ['#fbbf24', '#fffbeb', '#fb7185', '#38bdf8'], eyeColors: ['#d97706', '#0284c7', '#10b981'], primaryColor: '#f59e0b', secondaryColor: '#ffffff', accentColor: '#ef4444', wingPrimary: '#ffffff', wingSecondary: '#fde047', wingGlow: '#f59e0b' }
+    ];
+    const HAIR_STYLES = ['spiky', 'twintails', 'valkyrie', 'bob'];
+    const WING_STYLES = ['angel', 'fairy', 'dragon', 'runic'];
+    const HEADGEARS = ['circlet', 'ribbon', 'goggles', 'none'];
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+    function createRecipe(seed) {
+      const arch = seed !== undefined ? ARCHETYPES[seed % ARCHETYPES.length] : pick(ARCHETYPES);
+      return {
+        label: arch.label,
+        hairStyle: seed !== undefined ? HAIR_STYLES[seed % HAIR_STYLES.length] : pick(HAIR_STYLES),
+        wingStyle: seed !== undefined ? WING_STYLES[seed % WING_STYLES.length] : pick(WING_STYLES),
+        headgear: seed !== undefined ? HEADGEARS[seed % HEADGEARS.length] : pick(HEADGEARS),
+        skinTone: arch.skinTone,
+        hairColor: seed !== undefined ? arch.hairColors[0] : pick(arch.hairColors),
+        eyeColor: seed !== undefined ? arch.eyeColors[0] : pick(arch.eyeColors),
+        primaryColor: arch.primaryColor,
+        secondaryColor: arch.secondaryColor,
+        accentColor: arch.accentColor,
+        wingPrimary: arch.wingPrimary,
+        wingSecondary: arch.wingSecondary,
+        wingGlow: arch.wingGlow
+      };
+    }
+
+    const makeMat = (color, roughness = 0.55, metalness = 0.08, opts = {}) =>
+      new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color), roughness, metalness, flatShading: true, ...opts });
+
+    function createWingBlade(length, width, thickness, mat) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.lineTo(length * 0.35, width * 0.48);
+      s.lineTo(length * 0.85, width * 0.32);
+      s.lineTo(length, 0);
+      s.lineTo(length * 0.72, -width * 0.28);
+      s.lineTo(length * 0.25, -width * 0.22);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: thickness, bevelEnabled: true, bevelThickness: thickness * 0.35, bevelSize: thickness * 0.35, bevelSegments: 1 });
+      geo.center();
+      geo.translate(length * 0.48, 0, 0);
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function buildWingSide(side, recipe, mats) {
+      const root = new THREE.Group(); root.name = side === -1 ? 'wing_L' : 'wing_R';
+      const mid = new THREE.Group(); mid.name = side === -1 ? 'wing_L_mid' : 'wing_R_mid';
+      const tip = new THREE.Group(); tip.name = side === -1 ? 'wing_L_tip' : 'wing_R_tip';
+      const lower = new THREE.Group(); lower.name = side === -1 ? 'wing_L_lower' : 'wing_R_lower';
+      const sx = side;
+      mid.position.set(sx * 0.36, 0.14, 0);
+      tip.position.set(sx * 0.42, 0.09, 0);
+      lower.position.set(sx * 0.14, -0.09, -0.01);
+      root.add(mid, lower); mid.add(tip);
+      const flip = (m) => { if (side === -1) m.scale.x = -1; return m; };
+
+      if (recipe.wingStyle === 'angel') {
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.42, 6), mats.wingAccent);
+        spar.rotation.z = sx * -1.2; spar.position.set(sx * 0.19, 0.07, 0); root.add(spar);
+        for (let i = 0; i < 3; i++) {
+          const f = createWingBlade(0.32 - i * 0.04, 0.14, 0.02, i === 0 ? mats.wingMain : mats.wingSub);
+          f.rotation.z = -0.35 - i * 0.25; f.position.set(0.08 + i * 0.09, 0.03 - i * 0.02, -0.01 * i);
+          const g = new THREE.Group(); g.add(f); root.add(flip(g));
+        }
+        for (let i = 0; i < 4; i++) {
+          const f = createWingBlade(0.46 - i * 0.05, 0.15, 0.018, i % 2 === 0 ? mats.wingMain : mats.wingSub);
+          f.rotation.z = -0.15 - i * 0.24; f.position.set(0.02 + i * 0.09, 0.04 - i * 0.03, -0.008 * i);
+          const g = new THREE.Group(); g.add(f); mid.add(flip(g));
+        }
+        for (let i = 0; i < 3; i++) {
+          const f = createWingBlade(0.42 - i * 0.07, 0.12, 0.015, i === 0 ? mats.wingGlow : mats.wingMain);
+          f.rotation.z = 0.22 - i * 0.28; f.position.set(0.02 + i * 0.04, 0.03 - i * 0.04, -0.005 * i);
+          const g = new THREE.Group(); g.add(f); tip.add(flip(g));
+        }
+        for (let i = 0; i < 2; i++) {
+          const f = createWingBlade(0.28 - i * 0.05, 0.13, 0.018, mats.wingSub);
+          f.rotation.z = -0.9 - i * 0.3;
+          const g = new THREE.Group(); g.add(f); lower.add(flip(g));
+        }
+      } else if (recipe.wingStyle === 'fairy') {
+        const panel = (len, wid, mat) => {
+          const s = new THREE.Shape();
+          s.moveTo(0, 0); s.lineTo(len * 0.3, wid * 0.55); s.lineTo(len * 0.78, wid * 0.62);
+          s.lineTo(len, wid * 0.2); s.lineTo(len * 0.85, -wid * 0.25); s.lineTo(len * 0.35, -wid * 0.18); s.closePath();
+          const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 }), mat);
+          m.position.z = -0.006; return m;
+        };
+        const g1 = new THREE.Group(); const p1 = panel(0.42, 0.34, mats.wingSub); p1.rotation.z = 0.18; g1.add(p1); root.add(flip(g1));
+        const g2 = new THREE.Group(); const p2 = panel(0.48, 0.4, mats.wingMain); p2.rotation.z = 0.24; g2.add(p2); mid.add(flip(g2));
+        const g3 = new THREE.Group(); const p3 = panel(0.34, 0.26, mats.wingGlow); p3.rotation.z = 0.32; g3.add(p3); tip.add(flip(g3));
+        const g4 = new THREE.Group(); const p4 = panel(0.38, 0.28, mats.wingSub); p4.rotation.z = -0.78; g4.add(p4); lower.add(flip(g4));
+      } else if (recipe.wingStyle === 'dragon') {
+        const addRib = (parent, len, angle, r) => {
+          const g = new THREE.Group();
+          const rib = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 5), mats.wingAccent);
+          rib.rotation.z = -Math.PI / 2 + angle; rib.position.set(Math.cos(angle) * len * 0.5, Math.sin(angle) * len * 0.5, 0);
+          g.add(rib); parent.add(flip(g));
+        };
+        addRib(root, 0.42, 0.35, 0.026); addRib(mid, 0.46, 0.2, 0.022); addRib(tip, 0.38, -0.05, 0.016);
+        const w1 = new THREE.Group(); const m1 = createWingBlade(0.4, 0.28, 0.012, mats.wingMain); m1.rotation.z = -0.25; w1.add(m1); root.add(flip(w1));
+        const w2 = new THREE.Group(); const m2 = createWingBlade(0.48, 0.34, 0.012, mats.wingSub); m2.rotation.z = -0.2; w2.add(m2); mid.add(flip(w2));
+        const w3 = new THREE.Group(); const m3 = createWingBlade(0.38, 0.22, 0.01, mats.wingMain); m3.rotation.z = -0.15; w3.add(m3); tip.add(flip(w3));
+        const w4 = new THREE.Group(); const m4 = createWingBlade(0.3, 0.22, 0.01, mats.wingSub); m4.rotation.z = -0.85; w4.add(m4); lower.add(flip(w4));
+      } else {
+        const vane = (len, wid, mat) => {
+          const geo = new THREE.OctahedronGeometry(1, 0);
+          geo.scale(len * 0.5, wid * 0.5, 0.022); geo.translate(len * 0.5, 0, 0);
+          return new THREE.Mesh(geo, mat);
+        };
+        const g1 = new THREE.Group(); const v1 = vane(0.36, 0.14, mats.wingGlow); v1.rotation.z = -0.2; g1.add(v1); root.add(flip(g1));
+        const g2 = new THREE.Group();
+        for (let i = 0; i < 3; i++) { const v = vane(0.46 - i * 0.06, 0.11, i === 0 ? mats.wingGlow : mats.wingMain); v.rotation.z = 0.15 - i * 0.32; g2.add(v); }
+        mid.add(flip(g2));
+        const g3 = new THREE.Group(); const v3 = vane(0.44, 0.1, mats.wingGlow); v3.rotation.z = 0.25; g3.add(v3); tip.add(flip(g3));
+        const g4 = new THREE.Group(); const v4 = vane(0.3, 0.11, mats.wingSub); v4.rotation.z = -0.8; g4.add(v4); lower.add(flip(g4));
+      }
+      return root;
+    }
+
+    function buildCharacter(recipe) {
+      const group = new THREE.Group(); group.name = 'FlyffCharacter';
+      const root = new THREE.Group(); root.name = 'root'; group.add(root);
+      const skinMat = makeMat(recipe.skinTone, 0.72, 0.02);
+      const hairMat = makeMat(recipe.hairColor, 0.42, 0.08);
+      const primaryMat = makeMat(recipe.primaryColor, 0.48, 0.12);
+      const secondaryMat = makeMat(recipe.secondaryColor, 0.62, 0.05);
+      const accentMat = makeMat(recipe.accentColor, 0.22, 0.82);
+      const darkMat = makeMat('#1e293b', 0.65, 0.15);
+      const eyeWhite = makeMat('#ffffff', 0.2, 0, { flatShading: false });
+      const eyeIris = makeMat(recipe.eyeColor, 0.15, 0.1, { emissive: new THREE.Color(recipe.eyeColor), emissiveIntensity: 0.18, flatShading: false });
+      const blushMat = makeMat('#fda4af', 0.85, 0);
+      const isFairy = recipe.wingStyle === 'fairy' || recipe.wingStyle === 'runic';
+      const wingMats = {
+        wingMain: makeMat(recipe.wingPrimary, 0.28, 0.18, { transparent: isFairy, opacity: isFairy ? 0.84 : 1, clearcoat: isFairy ? 0.9 : 0.2 }),
+        wingSub: makeMat(recipe.wingSecondary, 0.35, 0.2, { transparent: isFairy, opacity: isFairy ? 0.8 : 1 }),
+        wingAccent: accentMat,
+        wingGlow: makeMat(recipe.wingGlow, 0.2, 0.3, { emissive: new THREE.Color(recipe.wingGlow), emissiveIntensity: 0.55 })
+      };
+
+      const hips = new THREE.Group(); hips.name = 'hips'; hips.position.set(0, 0.855, 0); root.add(hips);
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.14, 8), secondaryMat); pelvis.position.y = 0.02; hips.add(pelvis);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.24, 0.17, 8), primaryMat); skirt.position.y = -0.01; hips.add(skirt);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.162, 0.055, 8), darkMat); belt.position.y = 0.06; hips.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.045), accentMat); buckle.position.set(0, 0.06, 0.155); hips.add(buckle);
+
+      const spine = new THREE.Group(); spine.name = 'spine'; spine.position.set(0, 0.08, 0); hips.add(spine);
+      const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.17, 8), secondaryMat); waist.position.y = 0.085; spine.add(waist);
+
+      const chest = new THREE.Group(); chest.name = 'chest'; chest.position.set(0, 0.17, 0); spine.add(chest);
+      const chestM = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.13, 0.23, 8), primaryMat); chestM.scale.set(1.06, 1, 0.82); chestM.position.y = 0.115; chest.add(chestM);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.038, 6, 10), secondaryMat); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.225, 0.005); chest.add(collar);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), accentMat); gem.position.set(0, 0.16, 0.135); gem.scale.set(0.85, 1.2, 0.55); chest.add(gem);
+
+      const neck = new THREE.Group(); neck.name = 'neck'; neck.position.set(0, 0.235, 0); chest.add(neck);
+      const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.09, 7), skinMat); neckM.position.y = 0.045; neck.add(neckM);
+
+      const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 0.085, 0); neck.add(head);
+      const headGeo = new THREE.IcosahedronGeometry(0.205, 1);
+      const pa = headGeo.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const y = pa.getY(i);
+        if (y < -0.02) { const t = Math.min(1, (-y - 0.02) / 0.18); pa.setX(i, pa.getX(i) * (1 - t * 0.28)); pa.setZ(i, pa.getZ(i) * (1 - t * 0.18)); pa.setY(i, y * 1.06); }
+      }
+      headGeo.computeVertexNormals();
+      const headM = new THREE.Mesh(headGeo, skinMat); headM.position.y = 0.185; head.add(headM);
+
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.075, 5), skinMat);
+        ear.position.set(s * 0.205, 0.175, -0.01); ear.rotation.z = s * -1.3; head.add(ear);
+        const eg = new THREE.Group(); eg.position.set(s * 0.078, 0.175, 0.172); eg.rotation.y = s * 0.22;
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.074, 0.022), eyeWhite);
+        const ir = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.062, 0.026), eyeIris); ir.position.x = -s * 0.004;
+        const pu = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.029), darkMat); pu.position.set(-s * 0.004, -0.004, 0.001);
+        const gl = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.031), eyeWhite); gl.position.set(s * 0.008, 0.016, 0.002);
+        const la = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.014, 0.03), darkMat); la.position.set(0, 0.038, 0.002);
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.018, 0.014), blushMat); bl.position.set(s * 0.02, -0.052, -0.005);
+        eg.add(sc, ir, pu, gl, la, bl); head.add(eg);
+      }
+
+      const hCap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.222, 1), hairMat);
+      hCap.position.set(0, 0.21, -0.015); hCap.scale.set(1.03, 0.98, 1.04); head.add(hCap);
+      for (let i = -2; i <= 2; i++) {
+        const b = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.16, 4), hairMat);
+        b.position.set(i * 0.055, 0.255, 0.165 - Math.abs(i) * 0.022); b.rotation.x = 2.65; b.rotation.z = i * 0.14; head.add(b);
+      }
+      if (recipe.hairStyle === 'spiky') {
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 1.4 - Math.PI * 0.7;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 4), hairMat);
+          sp.position.set(Math.sin(a) * 0.17, 0.27 + Math.cos(a) * 0.06, -0.11 - Math.cos(a) * 0.06);
+          sp.rotation.x = -0.85; sp.rotation.z = -a * 0.75; head.add(sp);
+        }
+      } else if (recipe.hairStyle === 'twintails') {
+        for (const s of [-1, 1]) {
+          const tie = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), accentMat); tie.position.set(s * 0.22, 0.27, -0.04);
+          const tl = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 6), hairMat); tl.position.set(s * 0.28, 0.11, -0.08); tl.rotation.z = s * 0.32; tl.rotation.x = 2.85;
+          head.add(tie, tl);
+        }
+      } else if (recipe.hairStyle === 'valkyrie') {
+        for (let i = -2; i <= 2; i++) {
+          const dr = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.48, 5), hairMat);
+          dr.position.set(i * 0.075, 0.06, -0.18 + Math.abs(i) * 0.02); dr.rotation.x = 2.95; dr.rotation.z = i * 0.08; head.add(dr);
+        }
+      } else {
+        const ah = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.13, 4), hairMat); ah.position.set(0.02, 0.44, 0.01); ah.rotation.z = -0.45; head.add(ah);
+      }
+
+      for (const s of [-1, 1]) {
+        const L = s === -1 ? 'L' : 'R';
+        const sh = new THREE.Group(); sh.name = 'shoulder_' + L; sh.position.set(s * 0.185, 0.195, 0); chest.add(sh);
+        const pauldron = new THREE.Mesh(new THREE.IcosahedronGeometry(0.068, 0), primaryMat); pauldron.scale.set(1.1, 0.85, 1); pauldron.position.set(s * 0.02, 0.01, 0); sh.add(pauldron);
+        const ar = new THREE.Group(); ar.name = 'arm_' + L; ar.position.set(s * 0.055, -0.02, 0); sh.add(ar);
+        const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.21, 7), skinMat); ua.position.y = -0.105; ar.add(ua);
+        const fa = new THREE.Group(); fa.name = 'forearm_' + L; fa.position.set(0, -0.21, 0); ar.add(fa);
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.036, 0.19, 7), secondaryMat); br.position.y = -0.095; fa.add(br);
+        const ha = new THREE.Group(); ha.name = 'hand_' + L; ha.position.set(0, -0.195, 0); fa.add(ha);
+        const hm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.045), skinMat); hm.position.y = -0.032; ha.add(hm);
+
+        const lg = new THREE.Group(); lg.name = 'leg_' + L; lg.position.set(s * 0.105, -0.035, 0); hips.add(lg);
+        const th = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.052, 0.38, 7), skinMat); th.position.y = -0.19; lg.add(th);
+        const sn = new THREE.Group(); sn.name = 'shin_' + L; sn.position.set(0, -0.38, 0); lg.add(sn);
+        const bc = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 0.06, 7), accentMat); bc.position.y = -0.04; sn.add(bc);
+        const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.34, 7), primaryMat); bs.position.y = -0.21; sn.add(bs);
+        const ft = new THREE.Group(); ft.name = 'foot_' + L; ft.position.set(0, -0.38, 0); sn.add(ft);
+        const so = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.06, 0.19), darkMat); so.position.set(0, -0.03, 0.042); ft.add(so);
+        const tc = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.09, 6), secondaryMat); tc.rotation.x = Math.PI / 2; tc.position.set(0, -0.025, 0.145); ft.add(tc);
+      }
+
+      const wL = buildWingSide(-1, recipe, wingMats); wL.position.set(-0.075, 0.175, -0.14); chest.add(wL);
+      const wR = buildWingSide(1, recipe, wingMats); wR.position.set(0.075, 0.175, -0.14); chest.add(wR);
+
+      group.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      return { group, root };
+    }
+
+    const smoothstep = (e0, e1, x) => { const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const lerp = THREE.MathUtils.lerp;
+    function lerpPose(a, b, t) {
+      const rotations = {};
+      const keys = new Set([...Object.keys(a.rotations), ...Object.keys(b.rotations)]);
+      keys.forEach((k) => {
+        const ra = a.rotations[k] || [0,0,0], rb = b.rotations[k] || [0,0,0];
+        rotations[k] = [lerp(ra[0], rb[0], t), lerp(ra[1], rb[1], t), lerp(ra[2], rb[2], t)];
+      });
+      return {
+        rootPos: [lerp(a.rootPos[0], b.rootPos[0], t), lerp(a.rootPos[1], b.rootPos[1], t), lerp(a.rootPos[2], b.rootPos[2], t)],
+        hipsPos: [lerp(a.hipsPos[0], b.hipsPos[0], t), lerp(a.hipsPos[1], b.hipsPos[1], t), lerp(a.hipsPos[2], b.hipsPos[2], t)],
+        rotations
+      };
+    }
+
+    function evalIdleAlas(u) {
+      const br = Math.sin(u * Math.PI * 2), bc = Math.cos(u * Math.PI * 2), wp = u * Math.PI * 2 * 6;
+      const w1 = Math.sin(wp), wm = Math.sin(wp - 0.55), wt = Math.sin(wp - 1.1);
+      return {
+        rootPos: [0, 0, 0], hipsPos: [0, 0.855 + br * 0.006, 0],
+        rotations: {
+          hips: [0.02, 0, br * 0.025], spine: [0.11 + bc * 0.018, 0, -br * 0.015], chest: [0.02 + br * 0.025, 0, 0],
+          neck: [-0.06, 0, 0], head: [-0.05 + br * 0.02, br * 0.04, -br * 0.02],
+          shoulder_L: [0, 0, 0.04], arm_L: [0.08 + br * 0.03, 0, -0.22 - br * 0.03], forearm_L: [-0.22, 0, 0], hand_L: [0, 0, 0.06],
+          shoulder_R: [0, 0, -0.04], arm_R: [0.08 - br * 0.03, 0, 0.22 + br * 0.03], forearm_R: [-0.22, 0, 0], hand_R: [0, 0, -0.06],
+          leg_L: [-0.06, 0.05, -0.03], shin_L: [0.11, 0, 0], foot_L: [-0.05, 0, 0],
+          leg_R: [-0.06, -0.05, 0.03], shin_R: [0.11, 0, 0], foot_R: [-0.05, 0, 0],
+          wing_L: [0.08, 0.34 + w1 * 0.26, w1 * 0.14], wing_L_mid: [0, 0.12 + wm * 0.22, wm * 0.06], wing_L_tip: [0, 0.06 + wt * 0.28, 0], wing_L_lower: [0, 0.15 + wm * 0.18, -wm * 0.08],
+          wing_R: [0.08, -0.34 - w1 * 0.26, -w1 * 0.14], wing_R_mid: [0, -0.12 - wm * 0.22, -wm * 0.06], wing_R_tip: [0, -0.06 - wt * 0.28, 0], wing_R_lower: [0, -0.15 - wm * 0.18, wm * 0.08]
+        }
+      };
+    }
+
+    function evalVuelo(u) {
+      const bob = Math.sin(u * Math.PI * 2), bc = Math.cos(u * Math.PI * 2), wp = u * Math.PI * 2 * 7;
+      const w1 = Math.sin(wp), wm = Math.sin(wp - 0.52), wt = Math.sin(wp - 1.05);
+      return {
+        rootPos: [0, 1.25 + bob * 0.085, 0], hipsPos: [0, 0.86, 0],
+        rotations: {
+          hips: [0.17 + bc * 0.025, 0, 0], spine: [0.12 + bob * 0.02, 0, 0], chest: [0.04, 0, 0],
+          neck: [-0.14, 0, 0], head: [-0.14 + bob * 0.025, 0, 0],
+          shoulder_L: [-0.1, 0.18, 0.1], arm_L: [0.36 + bob * 0.05, 0.18, -0.78 - bob * 0.05], forearm_L: [-0.32, 0, 0.15], hand_L: [0.15, 0, 0.1],
+          shoulder_R: [-0.1, -0.18, -0.1], arm_R: [0.36 + bob * 0.05, -0.18, 0.78 + bob * 0.05], forearm_R: [-0.32, 0, -0.15], hand_R: [0.15, 0, -0.1],
+          leg_L: [0.22 + bob * 0.03, 0, 0.055], shin_L: [0.16, 0, 0], foot_L: [0.58, 0, 0],
+          leg_R: [0.3 + bob * 0.03, 0, -0.055], shin_R: [0.36, 0, 0], foot_R: [0.62, 0, 0],
+          wing_L: [0.16, 0.42 + w1 * 0.56, w1 * 0.26], wing_L_mid: [0, 0.1 + wm * 0.36, wm * 0.12], wing_L_tip: [0, 0.06 + wt * 0.42, 0], wing_L_lower: [0, 0.18 + wm * 0.28, -wm * 0.14],
+          wing_R: [0.16, -0.42 - w1 * 0.56, -w1 * 0.26], wing_R_mid: [0, -0.1 - wm * 0.36, -wm * 0.12], wing_R_tip: [0, -0.06 - wt * 0.42, 0], wing_R_lower: [0, -0.18 - wm * 0.28, wm * 0.14]
+        }
+      };
+    }
+
+    function evalDespegue(u) {
+      const startP = evalIdleAlas(0), endP = evalVuelo(0), wp = u * Math.PI * 2 * 9;
+      const w1 = Math.sin(wp), wm = Math.sin(wp - 0.5), wt = Math.sin(wp - 1.0);
+      const sqIn = smoothstep(0, 0.28, u), push = smoothstep(0.28, 0.66, u), settle = smoothstep(0.65, 1.0, u);
+      const sq = sqIn * (1 - push), rise = 1.25 * smoothstep(0.28, 0.88, u);
+      const midP = {
+        rootPos: [0, rise, 0], hipsPos: [0, 0.855 - sq * 0.23, 0],
+        rotations: {
+          hips: [0.06 + sq * 0.14 + push * 0.12, 0, 0], spine: [0.11 + sq * 0.25 + push * 0.12, 0, 0], chest: [0.04 + sq * 0.08, 0, 0],
+          neck: [-0.08 - push * 0.06, 0, 0], head: [-0.08 - sq * 0.1 - push * 0.05, 0, 0],
+          shoulder_L: [-0.05 - push * 0.08, push * 0.15, push * 0.1], arm_L: [0.1 + sq * 0.35 + push * 0.35, push * 0.2, -0.25 - push * 0.68], forearm_L: [-0.25 - sq * 0.45 + push * 0.15, 0, push * 0.14], hand_L: [0.1, 0, 0.08],
+          shoulder_R: [-0.05 - push * 0.08, -push * 0.15, -push * 0.1], arm_R: [0.1 + sq * 0.35 + push * 0.35, -push * 0.2, 0.25 + push * 0.68], forearm_R: [-0.25 - sq * 0.45 + push * 0.15, 0, -push * 0.14], hand_R: [0.1, 0, -0.08],
+          leg_L: [-0.06 - sq * 0.66 + push * 0.28, 0, 0.04 * push], shin_L: [0.11 + sq * 1.24 - push * 0.02, 0, 0], foot_L: [-0.05 - sq * 0.56 + push * 0.65, 0, 0],
+          leg_R: [-0.06 - sq * 0.66 + push * 0.36, 0, -0.04 * push], shin_R: [0.11 + sq * 1.24 + push * 0.16, 0, 0], foot_R: [-0.05 - sq * 0.56 + push * 0.68, 0, 0],
+          wing_L: [0.14, 0.45 + w1 * 0.65, w1 * 0.34], wing_L_mid: [0, 0.12 + wm * 0.4, wm * 0.15], wing_L_tip: [0, 0.06 + wt * 0.45, 0], wing_L_lower: [0, 0.2 + wm * 0.32, -wm * 0.16],
+          wing_R: [0.14, -0.45 - w1 * 0.65, -w1 * 0.34], wing_R_mid: [0, -0.12 - wm * 0.4, -wm * 0.15], wing_R_tip: [0, -0.06 - wt * 0.45, 0], wing_R_lower: [0, -0.2 - wm * 0.32, wm * 0.16]
+        }
+      };
+      if (u < 0.12) return lerpPose(startP, midP, smoothstep(0, 0.12, u));
+      if (u > 0.72) return lerpPose(midP, endP, settle);
+      return midP;
+    }
+
+    function evalFlotar(u) {
+      const bob = Math.sin(u * Math.PI * 2), bc = Math.cos(u * Math.PI * 2), wp = u * Math.PI * 2 * 5;
+      const w1 = Math.sin(wp), wm = Math.sin(wp - 0.55), wt = Math.sin(wp - 1.1);
+      return {
+        rootPos: [0, 1.05 + bob * 0.11, 0], hipsPos: [0, 0.86, 0],
+        rotations: {
+          hips: [0.04, 0, bob * 0.03], spine: [0.05 + bc * 0.02, 0, -bob * 0.02], chest: [0.02 + bob * 0.02, 0, 0],
+          neck: [-0.04, 0, 0], head: [-0.04 + bc * 0.03, bob * 0.06, -bob * 0.03],
+          shoulder_L: [0, 0, 0.06], arm_L: [0.06 + bob * 0.04, 0.05, -0.44 - bob * 0.06], forearm_L: [-0.42 + bc * 0.05, 0, 0.1], hand_L: [0.1, 0, 0.08],
+          shoulder_R: [0, 0, -0.06], arm_R: [0.06 + bob * 0.04, -0.05, 0.44 + bob * 0.06], forearm_R: [-0.42 + bc * 0.05, 0, -0.1], hand_R: [0.1, 0, -0.08],
+          leg_L: [0.06 + bob * 0.04, 0.04, -0.02], shin_L: [0.16 + bc * 0.04, 0, 0], foot_L: [0.38, 0, 0],
+          leg_R: [-0.26 + bob * 0.04, -0.05, 0.03], shin_R: [0.64 - bc * 0.05, 0, 0], foot_R: [0.42, 0, 0],
+          wing_L: [0.1, 0.36 + w1 * 0.38, w1 * 0.2], wing_L_mid: [0, 0.12 + wm * 0.28, wm * 0.08], wing_L_tip: [0, 0.08 + wt * 0.32, 0], wing_L_lower: [0, 0.16 + wm * 0.22, -wm * 0.1],
+          wing_R: [0.1, -0.36 - w1 * 0.38, -w1 * 0.2], wing_R_mid: [0, -0.12 - wm * 0.28, -wm * 0.08], wing_R_tip: [0, -0.08 - wt * 0.32, 0], wing_R_lower: [0, -0.16 - wm * 0.22, wm * 0.1]
+        }
+      };
+    }
+
+    function bakeClip(name, duration, fps, fn) {
+      const frames = Math.round(duration * fps), times = [], rPos = [], hPos = [], sample = fn(0), bones = Object.keys(sample.rotations);
+      const qBuf = {}, prev = {}; bones.forEach(b => { qBuf[b] = []; prev[b] = new THREE.Quaternion(); });
+      const e = new THREE.Euler(0,0,0,'XYZ'), q = new THREE.Quaternion();
+      for (let i = 0; i <= frames; i++) {
+        const u = i / frames; times.push(Number((u * duration).toFixed(4)));
+        const p = fn(u); rPos.push(...p.rootPos); hPos.push(...p.hipsPos);
+        for (const b of bones) {
+          const r = p.rotations[b] || [0,0,0]; e.set(r[0], r[1], r[2], 'XYZ'); q.setFromEuler(e);
+          if (i > 0 && prev[b].dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+          prev[b].copy(q); qBuf[b].push(q.x, q.y, q.z, q.w);
+        }
+      }
+      const tracks = [new THREE.VectorKeyframeTrack('root.position', times, rPos), new THREE.VectorKeyframeTrack('hips.position', times, hPos)];
+      for (const b of bones) tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', times, qBuf[b]));
+      return new THREE.AnimationClip(name, duration, tracks);
+    }
+
+    const clips = [
+      bakeClip('IdleAlas', 2.5, 30, evalIdleAlas),
+      bakeClip('Despegue', 1.5, 30, evalDespegue),
+      bakeClip('Vuelo', 2.0, 30, evalVuelo),
+      bakeClip('Flotar', 2.5, 30, evalFlotar)
+    ];
+
+    // Scene setup
+    const container = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#e2e8f0');
+    scene.fog = new THREE.Fog('#e2e8f0', 11, 24);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+    camera.position.set(2.7, 2.05, 3.6);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.06; controls.target.set(0, 1.32, 0);
+    controls.minDistance = 1.8; controls.maxDistance = 8.5; controls.maxPolarAngle = Math.PI * 0.56;
+
+    scene.add(new THREE.HemisphereLight('#f0f9ff', '#94a3b8', 0.85));
+    const key = new THREE.DirectionalLight('#fff7ed', 1.65);
+    key.position.set(3.8, 6.2, 4.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -2.8; key.shadow.camera.right = 2.8; key.shadow.camera.top = 3.8; key.shadow.camera.bottom = -1.2;
+    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; scene.add(key);
+    const rim = new THREE.DirectionalLight('#bae6fd', 0.9); rim.position.set(-3.5, 3.2, -3.6); scene.add(rim);
+
+    const groundGroup = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 48), new THREE.MeshStandardMaterial({ color: '#d8e1ec', roughness: 0.92 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; groundGroup.add(floor);
+    const grid = new THREE.GridHelper(10, 20, '#94a3b8', '#cbd5e1'); grid.position.y = 0.002;
+    grid.material.transparent = true; grid.material.opacity = 0.32; groundGroup.add(grid);
+    scene.add(groundGroup);
+
+    let recipe = createRecipe(0);
+    let charRig = buildCharacter(recipe);
+    scene.add(charRig.group);
+    let mixer = new THREE.AnimationMixer(charRig.group);
+    let actions = {};
+    let currentAnim = 'IdleAlas';
+    let isPlaying = true;
+    let speed = 1.0;
+
+    function bindClips() {
+      actions = {};
+      for (const c of clips) {
+        const a = mixer.clipAction(c);
+        if (c.name === 'Despegue') { a.loop = THREE.LoopOnce; a.clampWhenFinished = true; }
+        else a.loop = THREE.LoopRepeat;
+        actions[c.name] = a;
+      }
+      mixer.addEventListener('finished', (e) => {
+        if (e.action === actions.Despegue && currentAnim === 'Despegue') {
+          const next = actions.Vuelo;
+          next.reset().setEffectiveWeight(1).play();
+          e.action.crossFadeTo(next, 0.22, false);
+          currentAnim = 'Vuelo';
+          updateActiveBtn('Vuelo');
+        }
+      });
+    }
+    bindClips();
+    actions.IdleAlas.play();
+
+    function updateActiveBtn(name) {
+      document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('active', b.dataset.anim === name));
+    }
+
+    function switchAnim(name) {
+      if (name === currentAnim) {
+        if (name === 'Despegue') actions.Despegue.reset().play();
+        return;
+      }
+      const prev = actions[currentAnim], next = actions[name];
+      next.reset().setEffectiveWeight(1).play();
+      prev.crossFadeTo(next, 0.32, false);
+      currentAnim = name;
+      updateActiveBtn(name);
+    }
+
+    let animBlobUrl = null, htmlBlobUrl = null;
+    async function refreshDownloadLinks(triggerAnimDownload = false) {
+      const animEl = document.getElementById('directAnimLink');
+      const htmlEl = document.getElementById('directHtmlLink');
+
+      // 1. HTML Blob URL
+      if (htmlBlobUrl) URL.revokeObjectURL(htmlBlobUrl);
+      const htmlBlob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      htmlBlobUrl = URL.createObjectURL(htmlBlob);
+      htmlEl.href = htmlBlobUrl;
+      htmlEl.download = 'flyff_flight_demo.html';
+      htmlEl.textContent = htmlBlobUrl;
+      console.log('LINK DIRECTO HTML (Blob):', htmlBlobUrl);
+
+      // 2. GLB or JSON Blob URL
+      if (animBlobUrl) URL.revokeObjectURL(animBlobUrl);
+      try {
+        const exporter = new GLTFExporter();
+        const buf = await new Promise((res, rej) => exporter.parse(charRig.group, (r) => r instanceof ArrayBuffer ? res(r) : rej(), rej, { binary: true, animations: clips }));
+        const blob = new Blob([buf], { type: 'model/gltf-binary' });
+        animBlobUrl = URL.createObjectURL(blob);
+        animEl.href = animBlobUrl;
+        animEl.download = 'flyff_flight_animations.glb';
+        animEl.textContent = animBlobUrl;
+        console.log('LINK DIRECTO ANIMACIÓN GLB (Blob):', animBlobUrl);
+      } catch {
+        const json = JSON.stringify({ animations: clips.map(c => ({ name: c.name, duration: c.duration, tracks: c.tracks.map(t => ({ name: t.name, type: t.ValueTypeName, times: Array.from(t.times), values: Array.from(t.values) })) })) }, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        animBlobUrl = URL.createObjectURL(blob);
+        animEl.href = animBlobUrl;
+        animEl.download = 'flyff_flight_animations.json';
+        animEl.textContent = animBlobUrl;
+        console.log('LINK DIRECTO ANIMACIÓN JSON (Blob):', animBlobUrl);
+      }
+      if (triggerAnimDownload) animEl.click();
+    }
+
+    document.querySelectorAll('[data-anim]').forEach(btn => btn.addEventListener('click', () => switchAnim(btn.dataset.anim)));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+    });
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      speed = parseFloat(e.target.value);
+      document.getElementById('speedVal').textContent = speed.toFixed(2) + 'x';
+    });
+    document.getElementById('chkAutoRotate').addEventListener('change', (e) => { controls.autoRotate = e.target.checked; });
+    document.getElementById('chkGround').addEventListener('change', (e) => { groundGroup.visible = e.target.checked; });
+    document.getElementById('btnToggleDock').addEventListener('click', (e) => {
+      const wrap = document.getElementById('dockWrap');
+      wrap.classList.toggle('collapsed');
+      e.target.textContent = wrap.classList.contains('collapsed') ? 'Mostrar controles' : 'Ocultar controles';
+    });
+    document.getElementById('btnRandomize').addEventListener('click', () => {
+      const t = actions[currentAnim]?.time || 0;
+      scene.remove(charRig.group);
+      mixer.stopAllAction();
+      recipe = createRecipe();
+      charRig = buildCharacter(recipe);
+      scene.add(charRig.group);
+      mixer = new THREE.AnimationMixer(charRig.group);
+      bindClips();
+      actions[currentAnim].reset();
+      actions[currentAnim].time = t;
+      actions[currentAnim].play();
+      mixer.update(0);
+      document.getElementById('charInfo').textContent = recipe.label + ' · Alas: ' + recipe.wingStyle + ' · Pelo: ' + recipe.hairStyle;
+      refreshDownloadLinks(false);
+    });
+    document.getElementById('btnDownloadAnim').addEventListener('click', () => refreshDownloadLinks(true));
+    document.getElementById('btnDownloadHtml').addEventListener('click', () => {
+      refreshDownloadLinks(false).then(() => document.getElementById('directHtmlLink').click());
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (isPlaying) { mixer.timeScale = speed; mixer.update(dt); }
+      const desiredY = 0.92 + Math.max(0, charRig.root.position.y) * 0.62;
+      controls.target.y = THREE.MathUtils.damp(controls.target.y, desiredY, 5, dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+    refreshDownloadLinks(false);
+  </script>
+</body>
+</html>
