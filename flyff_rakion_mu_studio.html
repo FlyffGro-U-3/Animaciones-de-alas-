@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flyff · Rakion · Mu Online — 3D Animation & Weapon Studio</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+    }
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    .top-banner {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      max-width: min(440px, calc(100vw - 28px));
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+    }
+    .top-banner h1 {
+      margin: 0 0 3px 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .top-banner .meta {
+      font-size: 11.5px;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .link-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-row a {
+      color: #1d4ed8;
+      font-weight: 600;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 245px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    .link-row a:hover { text-decoration: underline; }
+    .link-label {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10.5px;
+      color: #334155;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .armory-card {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      width: min(290px, calc(100vw - 28px));
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .armory-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .armory-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    select {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+    .dock-wrap {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: min(1060px, 96vw);
+      width: max-content;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dock-wrap.collapsed {
+      transform: translateX(-50%) translateY(calc(100% - 32px));
+    }
+    .dock-toggle {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-bottom: none;
+      border-radius: 9px 9px 0 0;
+      padding: 5px 13px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .dock {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 14px;
+      padding: 9px 12px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .seg {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 2px;
+      border-radius: 8px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn.primary {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .btn.primary:hover { background: #1e293b; }
+    .btn.accent {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .btn.accent:hover { background: #1d4ed8; }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #334155;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    input[type="range"] { width: 76px; accent-color: #2563eb; cursor: pointer; }
+    input[type="checkbox"] { accent-color: #2563eb; cursor: pointer; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <aside class="top-banner" aria-label="Panel de descarga directa">
+    <h1>Flyff · Rakion · Mu — Animation & Weapon Studio</h1>
+    <div class="meta" id="charInfo">Acróbata Celeste · 48 Clips · 12 Armas</div>
+    <div class="link-box">
+      <div class="link-row">
+        <span class="link-label">PAQUETE GLB (48):</span>
+        <a id="directAllGlbLink" href="#" download="flyff_rakion_mu_48_clips.glb">Generando Blob...</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">CLIP INDIVIDUAL:</span>
+        <a id="directClipGlbLink" href="#" download="IdleAlasTierra.glb">Generando Blob...</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">JSON ANIMACIONES:</span>
+        <a id="directJsonLink" href="#" download="flyff_rakion_mu_48_clips.json">Generando Blob...</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">DEMO HTML:</span>
+        <a id="directHtmlLink" href="#" download="flyff_rakion_mu_studio.html">Generando Blob...</a>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="armory-card" aria-label="Selector de armas">
+    <div class="armory-title">
+      <span>Armería (12 Armas en Rack)</span>
+      <label class="ctrl-group">
+        <input type="checkbox" id="chkAllWeapons" checked /> Todas visibles
+      </label>
+    </div>
+    <div class="armory-row">
+      <select id="weaponSelect" style="flex:1"></select>
+      <button type="button" class="btn accent" id="btnEquipWeapon">Equipar arma</button>
+    </div>
+    <div class="meta" id="equippedInfo" style="margin:0;font-size:11px;color:#475569">
+      Equipada en weapon_socket: Espada
+    </div>
+  </aside>
+
+  <div class="dock-wrap" id="dockWrap">
+    <button class="dock-toggle" id="btnToggleDock" type="button">Ocultar controles</button>
+    <div class="dock">
+      <div class="dock-row">
+        <div class="seg" id="catTabs">
+          <button type="button" data-cat="all" class="active">Todos (48)</button>
+          <button type="button" data-cat="locomocion">Locomoción (8)</button>
+          <button type="button" data-cat="idle">Idle (6)</button>
+          <button type="button" data-cat="vuelo">Alas/Vuelo (10)</button>
+          <button type="button" data-cat="cercano">Cercanos (12)</button>
+          <button type="button" data-cat="lejano">Lejanos (12)</button>
+        </div>
+
+        <select id="clipSelect" style="min-width:225px"></select>
+        <button type="button" class="btn" id="btnPlayPause">Pausar</button>
+        <button type="button" class="btn" id="btnReplay">Replay</button>
+      </div>
+
+      <div class="dock-row">
+        <label class="ctrl-group">
+          Velocidad <span id="speedVal" style="font-variant-numeric:tabular-nums">1.00x</span>
+          <input type="range" id="speedSlider" min="0.25" max="2.0" step="0.05" value="1.0" />
+        </label>
+        <label class="ctrl-group"><input type="checkbox" id="chkSound" checked /> Sonido FX</label>
+        <label class="ctrl-group"><input type="checkbox" id="chkAutoRotate" /> Auto-rotar</label>
+        <label class="ctrl-group"><input type="checkbox" id="chkGround" checked /> Suelo</label>
+
+        <button type="button" class="btn" id="btnRandomize">Randomizar personaje/alas</button>
+        <button type="button" class="btn primary" id="btnDownloadAllGlb">Descargar paquete GLB</button>
+        <button type="button" class="btn accent" id="btnDownloadSingleGlb">Descargar clip individual</button>
+        <button type="button" class="btn" id="btnDownloadJson">Descargar JSON</button>
+        <button type="button" class="btn" id="btnDownloadHtml">Descargar HTML</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const ANIMATION_CATALOG = [
+      { name: 'Caminar', category: 'locomocion', loop: true, duration: 1.0, label: 'Caminar (Loop)' },
+      { name: 'Correr', category: 'locomocion', loop: true, duration: 0.65, label: 'Correr (Loop)' },
+      { name: 'AgacharseRecoger', category: 'locomocion', loop: false, duration: 1.65, label: 'Agacharse y recoger' },
+      { name: 'RecogerDePie', category: 'locomocion', loop: false, duration: 1.35, label: 'Recoger de pie' },
+      { name: 'DescenderRecogerSuelo', category: 'locomocion', loop: false, duration: 2.4, label: 'Descender y recoger (suelo)' },
+      { name: 'DescenderRecogerAire', category: 'locomocion', loop: false, duration: 2.2, label: 'Descender y recoger (aire)' },
+      { name: 'AterrizajeAlas', category: 'locomocion', loop: false, duration: 1.45, label: 'Aterrizaje con alas' },
+      { name: 'TransicionTierraVuelo', category: 'locomocion', loop: false, duration: 1.5, label: 'Transición Tierra -> Vuelo' },
+
+      { name: 'IdleEspera01', category: 'idle', loop: true, duration: 2.4, label: 'Idle 01 · Respiración' },
+      { name: 'IdleEspera02', category: 'idle', loop: true, duration: 3.0, label: 'Idle 02 · Mirar lados' },
+      { name: 'IdleEspera03', category: 'idle', loop: true, duration: 2.2, label: 'Idle 03 · Guardia Rakion' },
+      { name: 'IdleEspera04', category: 'idle', loop: true, duration: 3.2, label: 'Idle 04 · Estiramiento' },
+      { name: 'IdleEspera05', category: 'idle', loop: true, duration: 2.6, label: 'Idle 05 · Pose Mu Online' },
+      { name: 'IdleEspera06', category: 'idle', loop: true, duration: 2.8, label: 'Idle 06 · Calma mística' },
+
+      { name: 'IdleAlasTierra', category: 'vuelo', loop: true, duration: 2.5, label: 'Idle alas en tierra' },
+      { name: 'AleteoTierra', category: 'vuelo', loop: true, duration: 1.8, label: 'Aleteo en tierra' },
+      { name: 'Despegue', category: 'vuelo', loop: false, duration: 1.6, label: 'Despegue (One-shot)' },
+      { name: 'AleteoDespegue', category: 'vuelo', loop: true, duration: 0.9, label: 'Aleteo de despegue' },
+      { name: 'Flotar', category: 'vuelo', loop: true, duration: 2.5, label: 'Flotar (Loop)' },
+      { name: 'AleteoFlotar', category: 'vuelo', loop: true, duration: 2.2, label: 'Aleteo al flotar' },
+      { name: 'Vuelo', category: 'vuelo', loop: true, duration: 2.0, label: 'Vuelo Flyff/Sayayin' },
+      { name: 'AleteoVuelo', category: 'vuelo', loop: true, duration: 1.6, label: 'Aleteo en vuelo' },
+      { name: 'VueloRapido', category: 'vuelo', loop: true, duration: 1.2, label: 'Vuelo rápido' },
+      { name: 'Descenso', category: 'vuelo', loop: true, duration: 1.8, label: 'Descenso controlado' },
+
+      { name: 'AtaqueCercano01', category: 'cercano', loop: false, duration: 0.9, label: '01 · Corte horizontal' },
+      { name: 'AtaqueCercano02', category: 'cercano', loop: false, duration: 0.85, label: '02 · Corte vertical' },
+      { name: 'AtaqueCercano03', category: 'cercano', loop: false, duration: 0.8, label: '03 · Estocada frontal' },
+      { name: 'AtaqueCercano04', category: 'cercano', loop: false, duration: 1.05, label: '04 · Giro 360°' },
+      { name: 'AtaqueCercano05', category: 'cercano', loop: false, duration: 1.1, label: '05 · Overhead pesado' },
+      { name: 'AtaqueCercano06', category: 'cercano', loop: false, duration: 1.15, label: '06 · Combo doble' },
+      { name: 'AtaqueCercano07', category: 'cercano', loop: false, duration: 0.95, label: '07 · Barrido bajo' },
+      { name: 'AtaqueCercano08', category: 'cercano', loop: false, duration: 1.1, label: '08 · Salto corto y tajo' },
+      { name: 'AtaqueCercano09', category: 'cercano', loop: false, duration: 1.0, label: '09 · Retroceso y contra' },
+      { name: 'AtaqueCercano10', category: 'cercano', loop: false, duration: 0.9, label: '10 · Golpe escudo/puño' },
+      { name: 'AtaqueCercano11', category: 'cercano', loop: false, duration: 1.2, label: '11 · Remate potente' },
+      { name: 'AtaqueCercano12', category: 'cercano', loop: false, duration: 0.95, label: '12 · Tajo y recuperación' },
+
+      { name: 'AtaqueLejano01', category: 'lejano', loop: false, duration: 1.2, label: '01 · Carga de energía' },
+      { name: 'AtaqueLejano02', category: 'lejano', loop: false, duration: 0.95, label: '02 · Lanzar proyectil' },
+      { name: 'AtaqueLejano03', category: 'lejano', loop: false, duration: 1.15, label: '03 · Ráfaga rápida' },
+      { name: 'AtaqueLejano04', category: 'lejano', loop: false, duration: 1.3, label: '04 · Rayo continuo' },
+      { name: 'AtaqueLejano05', category: 'lejano', loop: false, duration: 1.1, label: '05 · Bola de fuego' },
+      { name: 'AtaqueLejano06', category: 'lejano', loop: false, duration: 1.1, label: '06 · Lanza de hielo' },
+      { name: 'AtaqueLejano07', category: 'lejano', loop: false, duration: 1.05, label: '07 · Veneno curvo' },
+      { name: 'AtaqueLejano08', category: 'lejano', loop: false, duration: 1.4, label: '08 · Curación con aura' },
+      { name: 'AtaqueLejano09', category: 'lejano', loop: false, duration: 1.2, label: '09 · Buff de combate' },
+      { name: 'AtaqueLejano10', category: 'lejano', loop: false, duration: 1.35, label: '10 · Invocación breve' },
+      { name: 'AtaqueLejano11', category: 'lejano', loop: false, duration: 1.15, label: '11 · Disparo con arco' },
+      { name: 'AtaqueLejano12', category: 'lejano', loop: false, duration: 1.45, label: '12 · Descarga mágica' }
+    ];
+
+    const WEAPON_CATALOG = [
+      { id: 'espada', label: 'Espada' },
+      { id: 'espada_grande', label: 'Espada grande' },
+      { id: 'hacha', label: 'Hacha' },
+      { id: 'mazo', label: 'Mazo' },
+      { id: 'lanza', label: 'Lanza' },
+      { id: 'daga', label: 'Daga' },
+      { id: 'arco', label: 'Arco' },
+      { id: 'baculo', label: 'Báculo' },
+      { id: 'varita', label: 'Varita' },
+      { id: 'orbe', label: 'Orbe' },
+      { id: 'guanteletes', label: 'Guanteletes' },
+      { id: 'escudo', label: 'Escudo' }
+    ];
+
+    const ALL_BONES = [
+      'root','hips','spine','chest','neck','head','eyelid_L','eyelid_R',
+      'shoulder_L','arm_L','forearm_L','hand_L',
+      'shoulder_R','arm_R','forearm_R','hand_R',
+      'leg_L','shin_L','foot_L','leg_R','shin_R','foot_R',
+      'wing_L','wing_tip_L','wing_R','wing_tip_R'
+    ];
+    const LOCOMOTION_VELOCITIES = { Caminar: 1.037, Correr: 2.65 };
+
+    const ARCHETYPES = [
+      { label: 'Acróbata Celeste', skinTone: '#ffe0cc', hairColors: ['#38bdf8','#f59e0b','#fb7185','#fef08a'], eyeColors: ['#0284c7','#7c3aed','#059669'], primaryColor: '#0ea5e9', secondaryColor: '#f8fafc', accentColor: '#fbbf24', wingPrimary: '#f8fafc', wingSecondary: '#7dd3fc', wingGlow: '#38bdf8' },
+      { label: 'Mago Astral', skinTone: '#fde2d0', hairColors: ['#818cf8','#f472b6','#e2e8f0','#a78bfa'], eyeColors: ['#6366f1','#ec4899','#0ea5e9'], primaryColor: '#4f46e5', secondaryColor: '#1e1b4b', accentColor: '#facc15', wingPrimary: '#c4b5fd', wingSecondary: '#818cf8', wingGlow: '#a855f7' },
+      { label: 'Espada Carmesí', skinTone: '#f9d6be', hairColors: ['#ef4444','#1e293b','#f97316','#fde047'], eyeColors: ['#dc2626','#f59e0b','#0284c7'], primaryColor: '#dc2626', secondaryColor: '#1e293b', accentColor: '#f59e0b', wingPrimary: '#334155', wingSecondary: '#ef4444', wingGlow: '#f97316' },
+      { label: 'Ringmaster Esmeralda', skinTone: '#ffe4d2', hairColors: ['#10b981','#fde68a','#fb923c','#f8fafc'], eyeColors: ['#059669','#0ea5e9','#d97706'], primaryColor: '#10b981', secondaryColor: '#fffbeb', accentColor: '#f59e0b', wingPrimary: '#ecfdf5', wingSecondary: '#34d399', wingGlow: '#10b981' },
+      { label: 'Bufón Sakura', skinTone: '#ffe5d9', hairColors: ['#f43f5e','#f9a8d4','#a855f7','#fef3c7'], eyeColors: ['#e11d48','#8b5cf6','#0ea5e9'], primaryColor: '#ec4899', secondaryColor: '#fdf2f8', accentColor: '#facc15', wingPrimary: '#fbcfe8', wingSecondary: '#f472b6', wingGlow: '#ec4899' },
+      { label: 'Serafín Solar', skinTone: '#f7d2b8', hairColors: ['#fbbf24','#fffbeb','#fb7185','#38bdf8'], eyeColors: ['#d97706','#0284c7','#10b981'], primaryColor: '#f59e0b', secondaryColor: '#ffffff', accentColor: '#ef4444', wingPrimary: '#ffffff', wingSecondary: '#fde047', wingGlow: '#f59e0b' }
+    ];
+    const HAIR_STYLES = ['spiky','twintails','valkyrie','bob'];
+    const WING_STYLES = ['angel','fairy','dragon','runic'];
+    const HEADGEARS = ['circlet','ribbon','goggles','none'];
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+    function createRecipe(seed) {
+      const arch = seed !== undefined ? ARCHETYPES[seed % ARCHETYPES.length] : pick(ARCHETYPES);
+      return {
+        label: arch.label,
+        hairStyle: seed !== undefined ? HAIR_STYLES[seed % HAIR_STYLES.length] : pick(HAIR_STYLES),
+        wingStyle: seed !== undefined ? WING_STYLES[seed % WING_STYLES.length] : pick(WING_STYLES),
+        headgear: seed !== undefined ? HEADGEARS[seed % HEADGEARS.length] : pick(HEADGEARS),
+        skinTone: arch.skinTone,
+        hairColor: seed !== undefined ? arch.hairColors[0] : pick(arch.hairColors),
+        eyeColor: seed !== undefined ? arch.eyeColors[0] : pick(arch.eyeColors),
+        primaryColor: arch.primaryColor,
+        secondaryColor: arch.secondaryColor,
+        accentColor: arch.accentColor,
+        wingPrimary: arch.wingPrimary,
+        wingSecondary: arch.wingSecondary,
+        wingGlow: arch.wingGlow
+      };
+    }
+
+    const makeMat = (color, roughness = 0.55, metalness = 0.08, opts = {}) =>
+      new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color), roughness, metalness, flatShading: true, ...opts });
+
+    function createWingBlade(length, width, thickness, mat) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0); s.lineTo(length * 0.35, width * 0.48); s.lineTo(length * 0.85, width * 0.32);
+      s.lineTo(length, 0); s.lineTo(length * 0.72, -width * 0.28); s.lineTo(length * 0.25, -width * 0.22); s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: thickness, bevelEnabled: true, bevelThickness: thickness * 0.35, bevelSize: thickness * 0.35, bevelSegments: 1 });
+      geo.center(); geo.translate(length * 0.48, 0, 0);
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function buildWingSide(side, recipe, mats) {
+      const root = new THREE.Group(); root.name = side === -1 ? 'wing_L' : 'wing_R';
+      const tip = new THREE.Group(); tip.name = side === -1 ? 'wing_tip_L' : 'wing_tip_R';
+      tip.position.set(side * 0.44, 0.16, 0);
+      root.add(tip);
+      const flip = (m) => { if (side === -1) m.scale.x = -1; return m; };
+
+      if (recipe.wingStyle === 'angel') {
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.48, 6), mats.wingAccent);
+        spar.rotation.z = side * -1.2; spar.position.set(side * 0.22, 0.08, 0); root.add(spar);
+        for (let i = 0; i < 4; i++) {
+          const f = createWingBlade(0.38 - i * 0.04, 0.15, 0.02, i === 0 ? mats.wingMain : mats.wingSub);
+          f.rotation.z = -0.32 - i * 0.24; f.position.set(0.06 + i * 0.08, 0.04 - i * 0.03, -0.01 * i);
+          const g = new THREE.Group(); g.add(f); root.add(flip(g));
+        }
+        for (let i = 0; i < 4; i++) {
+          const f = createWingBlade(0.48 - i * 0.06, 0.14, 0.016, i === 0 ? mats.wingGlow : mats.wingMain);
+          f.rotation.z = 0.2 - i * 0.27; f.position.set(0.02 + i * 0.05, 0.03 - i * 0.04, -0.006 * i);
+          const g = new THREE.Group(); g.add(f); tip.add(flip(g));
+        }
+      } else if (recipe.wingStyle === 'fairy') {
+        const panel = (len, wid, mat) => {
+          const s = new THREE.Shape();
+          s.moveTo(0, 0); s.lineTo(len * 0.3, wid * 0.55); s.lineTo(len * 0.78, wid * 0.62);
+          s.lineTo(len, wid * 0.2); s.lineTo(len * 0.85, -wid * 0.25); s.lineTo(len * 0.35, -wid * 0.18); s.closePath();
+          const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 }), mat);
+          m.position.z = -0.006; return m;
+        };
+        const g1 = new THREE.Group(); const p1 = panel(0.46, 0.36, mats.wingSub); p1.rotation.z = 0.18;
+        const pL = panel(0.36, 0.26, mats.wingSub); pL.rotation.z = -0.78; g1.add(p1, pL); root.add(flip(g1));
+        const g2 = new THREE.Group(); const p2 = panel(0.5, 0.42, mats.wingMain); p2.rotation.z = 0.24;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), mats.wingGlow); gem.position.set(0.24, 0.12, 0.012);
+        g2.add(p2, gem); tip.add(flip(g2));
+      } else if (recipe.wingStyle === 'dragon') {
+        const addRib = (parent, len, angle, r) => {
+          const g = new THREE.Group();
+          const rib = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 5), mats.wingAccent);
+          rib.rotation.z = -Math.PI / 2 + angle; rib.position.set(Math.cos(angle) * len * 0.5, Math.sin(angle) * len * 0.5, 0);
+          g.add(rib); parent.add(flip(g));
+        };
+        addRib(root, 0.46, 0.35, 0.026); addRib(tip, 0.48, 0.15, 0.02);
+        const w1 = new THREE.Group(); const m1 = createWingBlade(0.45, 0.3, 0.012, mats.wingMain); m1.rotation.z = -0.25; w1.add(m1); root.add(flip(w1));
+        const w2 = new THREE.Group(); const m2 = createWingBlade(0.5, 0.32, 0.012, mats.wingSub); m2.rotation.z = -0.18;
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.14, 5), mats.wingGlow); claw.position.set(0, 0.07, 0); claw.rotation.z = -0.25;
+        w2.add(m2, claw); tip.add(flip(w2));
+      } else {
+        const vane = (len, wid, mat) => {
+          const geo = new THREE.OctahedronGeometry(1, 0);
+          geo.scale(len * 0.5, wid * 0.5, 0.022); geo.translate(len * 0.5, 0, 0);
+          return new THREE.Mesh(geo, mat);
+        };
+        const g1 = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.045, 0.045), mats.wingAccent);
+        fr.position.set(0.22, 0.08, 0); fr.rotation.z = 0.35;
+        const v1 = vane(0.38, 0.14, mats.wingGlow); v1.rotation.z = -0.2; v1.position.set(0.08, 0.02, 0);
+        g1.add(fr, v1); root.add(flip(g1));
+        const g2 = new THREE.Group();
+        for (let i = 0; i < 3; i++) { const v = vane(0.48 - i * 0.07, 0.11, i === 0 ? mats.wingGlow : mats.wingMain); v.rotation.z = 0.22 - i * 0.3; g2.add(v); }
+        tip.add(flip(g2));
+      }
+      return root;
+    }
+
+    function buildWeapon(id) {
+      const g = new THREE.Group(); g.name = 'Weapon_' + id;
+      const steel = makeMat('#cbd5e1', 0.24, 0.88), dark = makeMat('#334155', 0.35, 0.78), gold = makeMat('#f59e0b', 0.22, 0.86);
+      const wood = makeMat('#78350f', 0.78, 0.05), grip = makeMat('#1e293b', 0.72, 0.12);
+      const cyan = makeMat('#38bdf8', 0.18, 0.25, { emissive: new THREE.Color('#0ea5e9'), emissiveIntensity: 0.65 });
+      const ruby = makeMat('#f43f5e', 0.18, 0.25, { emissive: new THREE.Color('#e11d48'), emissiveIntensity: 0.6 });
+      const emerald = makeMat('#34d399', 0.18, 0.25, { emissive: new THREE.Color('#10b981'), emissiveIntensity: 0.6 });
+      const al = new THREE.Group(); al.rotation.x = Math.PI / 2; g.add(al);
+
+      if (id === 'espada') {
+        const hi = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.18, 6), grip);
+        const po = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), gold); po.position.y = -0.1;
+        const gu = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.028, 0.042), gold); gu.position.y = 0.095;
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.68, 0.014), steel); bl.position.y = 0.45;
+        const tp = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.14, 4), steel); tp.rotation.y = Math.PI / 4; tp.position.y = 0.85;
+        al.add(hi, po, gu, bl, tp);
+      } else if (id === 'espada_grande') {
+        const hi = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.26, 6), grip);
+        const gu = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.055), gold); gu.position.y = 0.13;
+        const co = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.92, 0.024), ruby); co.position.y = 0.6;
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.98, 0.018), steel); bl.position.y = 0.64;
+        const tp = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.2, 4), steel); tp.rotation.y = Math.PI / 4; tp.position.y = 1.22;
+        al.add(hi, gu, bl, co, tp);
+      } else if (id === 'hacha') {
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.86, 6), wood); sh.position.y = 0.34;
+        const co = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.14, 6), gold); co.position.y = 0.68;
+        for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.022), steel); b.position.set(s * 0.11, 0.68, 0); b.rotation.z = s * 0.18; al.add(b); }
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.15, 4), steel); sp.position.y = 0.84;
+        al.add(sh, co, sp);
+      } else if (id === 'mazo') {
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.024, 0.78, 6), wood); sh.position.y = 0.31;
+        const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 8), dark); hd.rotation.z = Math.PI / 2; hd.position.y = 0.66;
+        const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.08, 8), gold); bd.rotation.z = Math.PI / 2; bd.position.y = 0.66;
+        const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), cyan); gm.position.y = 0.8;
+        al.add(sh, hd, bd, gm);
+      } else if (id === 'lanza') {
+        const po = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 1.45, 6), wood); po.position.y = 0.42;
+        const fe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.1, 6), gold); fe.position.y = 1.12;
+        const hd = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 4), steel); hd.position.y = 1.29;
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.18, 0.06), ruby); rb.position.set(0.04, 1.02, 0); rb.rotation.z = -0.35;
+        al.add(po, fe, hd, rb);
+      } else if (id === 'daga') {
+        const hi = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.14, 6), grip);
+        const gu = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.03), gold); gu.position.y = 0.07;
+        const bl = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.34, 4), steel); bl.scale.set(1, 1, 0.4); bl.position.y = 0.24;
+        const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), emerald); gm.position.y = -0.075;
+        al.add(hi, gu, bl, gm);
+      } else if (id === 'arco') {
+        al.rotation.x = 0;
+        const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 6), wood);
+        const lt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.48, 6), gold); lt.position.set(0, 0.3, -0.1); lt.rotation.x = -0.45;
+        const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.48, 6), gold); lb.position.set(0, -0.3, -0.1); lb.rotation.x = 0.45;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.98, 4), steel); st.position.set(0, 0, -0.21);
+        const ar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.65, 5), cyan); ar.rotation.x = Math.PI / 2; ar.position.set(0, 0.02, 0.1);
+        al.add(gr, lt, lb, st, ar);
+      } else if (id === 'baculo') {
+        al.rotation.x = 0.25;
+        const sf = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.48, 7), wood); sf.position.y = 0.42;
+        const cr = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 5, 10), gold); cr.position.y = 1.24;
+        const ob = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 0), cyan); ob.position.y = 1.24;
+        const pL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.14, 4), gold); pL.position.set(-0.095, 1.28, 0); pL.rotation.z = 0.35;
+        const pR = pL.clone(); pR.position.x = 0.095; pR.rotation.z = -0.35;
+        al.add(sf, cr, ob, pL, pR);
+      } else if (id === 'varita') {
+        const rd = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.016, 0.46, 6), gold); rd.position.y = 0.2;
+        const rg = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.01, 5, 8), gold); rg.position.y = 0.46;
+        const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), emerald); st.position.y = 0.46;
+        al.add(rd, rg, st);
+      } else if (id === 'orbe') {
+        al.rotation.x = 0;
+        const co = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), cyan); co.position.set(0, 0.05, 0.1);
+        const rA = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.012, 5, 14), gold); rA.position.copy(co.position); rA.rotation.set(0.6, 0.3, 0);
+        const rB = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.01, 5, 14), gold); rB.position.copy(co.position); rB.rotation.set(-0.7, 0.5, 0.4);
+        al.add(co, rA, rB);
+      } else if (id === 'guanteletes') {
+        al.rotation.x = 0;
+        const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.18, 7), dark); cu.position.y = 0.04;
+        const fi = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.11), gold); fi.position.y = -0.04;
+        for (let i = -1; i <= 1; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 4), ruby); sp.rotation.x = Math.PI; sp.position.set(i * 0.032, -0.1, 0.04); al.add(sp); }
+        al.add(cu, fi);
+      } else {
+        al.rotation.x = 0;
+        const sb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.035), dark); sb.position.set(0.06, 0.02, 0.04);
+        const rt = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.045, 0.048), gold); rt.position.set(0.06, 0.25, 0.04);
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), cyan); cr.scale.set(0.9, 1.3, 0.5); cr.position.set(0.06, 0.04, 0.065);
+        al.add(sb, rt, cr);
+      }
+      g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      return g;
+    }
+
+    function buildWeaponRack(selectedId) {
+      const rack = new THREE.Group(); rack.name = 'WeaponArmoryRack';
+      rack.position.set(-1.75, 0, -0.35); rack.rotation.y = 0.42;
+      const baseMat = makeMat('#475569', 0.7, 0.25), woodMat = makeMat('#78350f', 0.78, 0.05), trimMat = makeMat('#f59e0b', 0.25, 0.8);
+      const sw = 2.6;
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.08, 0.42), baseMat); pl.position.y = 0.04; rack.add(pl);
+      const rl = new THREE.Mesh(new THREE.BoxGeometry(sw - 0.1, 0.06, 0.06), woodMat); rl.position.set(0, 0.92, -0.08); rack.add(rl);
+      for (const sx of [-sw * 0.46, sw * 0.46]) {
+        const po = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.96, 6), woodMat); po.position.set(sx, 0.48, -0.08);
+        const cp = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), trimMat); cp.position.set(sx, 0.99, -0.08);
+        rack.add(po, cp);
+      }
+      const slots = {};
+      const mDef = makeMat('#94a3b8', 0.5, 0.2);
+      const mAct = makeMat('#38bdf8', 0.2, 0.3, { emissive: new THREE.Color('#0284c7'), emissiveIntensity: 0.9 });
+      WEAPON_CATALOG.forEach((w, idx) => {
+        const x = -1.08 + idx * 0.196;
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.02, 8), w.id === selectedId ? mAct : mDef);
+        sl.position.set(x, 0.09, 0.06); rack.add(sl); slots[w.id] = sl;
+        const wm = buildWeapon(w.id); wm.scale.setScalar(0.58); wm.position.set(x, 0.52, 0.02); wm.rotation.set(-Math.PI / 2, 0, 0);
+        rack.add(wm);
+      });
+      rack.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      return { rackGroup: rack, setSelected: (id) => Object.keys(slots).forEach((k) => { slots[k].material = k === id ? mAct : mDef; }) };
+    }
+
+    function buildCharacter(recipe) {
+      const group = new THREE.Group(); group.name = 'FlyffCharacter';
+      const root = new THREE.Group(); root.name = 'root'; group.add(root);
+      const skinMat = makeMat(recipe.skinTone, 0.72, 0.02), hairMat = makeMat(recipe.hairColor, 0.42, 0.08);
+      const primaryMat = makeMat(recipe.primaryColor, 0.48, 0.12), secondaryMat = makeMat(recipe.secondaryColor, 0.62, 0.05);
+      const accentMat = makeMat(recipe.accentColor, 0.22, 0.82), darkMat = makeMat('#1e293b', 0.65, 0.15);
+      const eyeWhite = makeMat('#ffffff', 0.2, 0, { flatShading: false });
+      const eyeIris = makeMat(recipe.eyeColor, 0.15, 0.1, { emissive: new THREE.Color(recipe.eyeColor), emissiveIntensity: 0.18, flatShading: false });
+      const blushMat = makeMat('#fda4af', 0.85, 0);
+      const isFairy = recipe.wingStyle === 'fairy' || recipe.wingStyle === 'runic';
+      const wingMats = {
+        wingMain: makeMat(recipe.wingPrimary, 0.28, 0.18, { transparent: isFairy, opacity: isFairy ? 0.84 : 1, clearcoat: isFairy ? 0.9 : 0.2 }),
+        wingSub: makeMat(recipe.wingSecondary, 0.35, 0.2, { transparent: isFairy, opacity: isFairy ? 0.8 : 1 }),
+        wingAccent: accentMat,
+        wingGlow: makeMat(recipe.wingGlow, 0.2, 0.3, { emissive: new THREE.Color(recipe.wingGlow), emissiveIntensity: 0.55 })
+      };
+
+      const hips = new THREE.Group(); hips.name = 'hips'; hips.position.set(0, 0.855, 0); root.add(hips);
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.14, 8), secondaryMat); pelvis.position.y = 0.02; hips.add(pelvis);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.24, 0.17, 8), primaryMat); skirt.position.y = -0.01; hips.add(skirt);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.162, 0.055, 8), darkMat); belt.position.y = 0.06; hips.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.045), accentMat); buckle.position.set(0, 0.06, 0.155); hips.add(buckle);
+
+      const spine = new THREE.Group(); spine.name = 'spine'; spine.position.set(0, 0.08, 0); hips.add(spine);
+      const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.14, 0.17, 8), secondaryMat); waist.position.y = 0.085; spine.add(waist);
+
+      const chest = new THREE.Group(); chest.name = 'chest'; chest.position.set(0, 0.17, 0); spine.add(chest);
+      const chestM = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.13, 0.23, 8), primaryMat); chestM.scale.set(1.06, 1, 0.82); chestM.position.y = 0.115; chest.add(chestM);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.038, 6, 10), secondaryMat); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.225, 0.005); chest.add(collar);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), accentMat); gem.position.set(0, 0.16, 0.135); gem.scale.set(0.85, 1.2, 0.55); chest.add(gem);
+
+      const neck = new THREE.Group(); neck.name = 'neck'; neck.position.set(0, 0.235, 0); chest.add(neck);
+      const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.09, 7), skinMat); neckM.position.y = 0.045; neck.add(neckM);
+
+      const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 0.085, 0); neck.add(head);
+      const headGeo = new THREE.IcosahedronGeometry(0.205, 1);
+      const pa = headGeo.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const y = pa.getY(i);
+        if (y < -0.02) { const t = Math.min(1, (-y - 0.02) / 0.18); pa.setX(i, pa.getX(i) * (1 - t * 0.28)); pa.setZ(i, pa.getZ(i) * (1 - t * 0.18)); pa.setY(i, y * 1.06); }
+      }
+      headGeo.computeVertexNormals();
+      const headM = new THREE.Mesh(headGeo, skinMat); headM.position.y = 0.185; head.add(headM);
+
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.075, 5), skinMat);
+        ear.position.set(s * 0.205, 0.175, -0.01); ear.rotation.z = s * -1.3; head.add(ear);
+        const eg = new THREE.Group(); eg.position.set(s * 0.078, 0.175, 0.172); eg.rotation.y = s * 0.22;
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.074, 0.022), eyeWhite);
+        const ir = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.062, 0.026), eyeIris); ir.position.x = -s * 0.004;
+        const pu = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.029), darkMat); pu.position.set(-s * 0.004, -0.004, 0.001);
+        const gl = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.031), eyeWhite); gl.position.set(s * 0.008, 0.016, 0.002);
+        const la = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.014, 0.03), darkMat); la.position.set(0, 0.038, 0.002);
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.018, 0.014), blushMat); bl.position.set(s * 0.02, -0.052, -0.005);
+        const lid = new THREE.Group(); lid.name = s === -1 ? 'eyelid_L' : 'eyelid_R';
+        lid.position.set(0, 0.038, 0.019); lid.rotation.x = -1.52;
+        const lidS = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, 0.008), skinMat); lidS.position.set(0, -0.036, 0);
+        const lidE = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.011, 0.011), darkMat); lidE.position.set(0, -0.07, 0.001);
+        lid.add(lidS, lidE);
+        eg.add(sc, ir, pu, gl, la, bl, lid); head.add(eg);
+      }
+
+      const hCap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.222, 1), hairMat);
+      hCap.position.set(0, 0.21, -0.015); hCap.scale.set(1.03, 0.98, 1.04); head.add(hCap);
+      for (let i = -2; i <= 2; i++) {
+        const b = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.16, 4), hairMat);
+        b.position.set(i * 0.055, 0.255, 0.165 - Math.abs(i) * 0.022); b.rotation.x = 2.65; b.rotation.z = i * 0.14; head.add(b);
+      }
+      if (recipe.hairStyle === 'spiky') {
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 1.4 - Math.PI * 0.7;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 4), hairMat);
+          sp.position.set(Math.sin(a) * 0.17, 0.27 + Math.cos(a) * 0.06, -0.11 - Math.cos(a) * 0.06);
+          sp.rotation.x = -0.85; sp.rotation.z = -a * 0.75; head.add(sp);
+        }
+      } else if (recipe.hairStyle === 'twintails') {
+        for (const s of [-1, 1]) {
+          const tie = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), accentMat); tie.position.set(s * 0.22, 0.27, -0.04);
+          const tl = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 6), hairMat); tl.position.set(s * 0.28, 0.11, -0.08); tl.rotation.z = s * 0.32; tl.rotation.x = 2.85;
+          head.add(tie, tl);
+        }
+      } else if (recipe.hairStyle === 'valkyrie') {
+        for (let i = -2; i <= 2; i++) {
+          const dr = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.48, 5), hairMat);
+          dr.position.set(i * 0.075, 0.06, -0.18 + Math.abs(i) * 0.02); dr.rotation.x = 2.95; dr.rotation.z = i * 0.08; head.add(dr);
+        }
+      } else {
+        const ah = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.13, 4), hairMat); ah.position.set(0.02, 0.44, 0.01); ah.rotation.z = -0.45; head.add(ah);
+      }
+
+      let weaponSocket = null;
+      for (const s of [-1, 1]) {
+        const L = s === -1 ? 'L' : 'R';
+        const sh = new THREE.Group(); sh.name = 'shoulder_' + L; sh.position.set(s * 0.185, 0.195, 0); chest.add(sh);
+        const pauldron = new THREE.Mesh(new THREE.IcosahedronGeometry(0.068, 0), primaryMat); pauldron.scale.set(1.1, 0.85, 1); pauldron.position.set(s * 0.02, 0.01, 0); sh.add(pauldron);
+        const ar = new THREE.Group(); ar.name = 'arm_' + L; ar.position.set(s * 0.055, -0.02, 0); sh.add(ar);
+        const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.21, 7), skinMat); ua.position.y = -0.105; ar.add(ua);
+        const fa = new THREE.Group(); fa.name = 'forearm_' + L; fa.position.set(0, -0.21, 0); ar.add(fa);
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.036, 0.19, 7), secondaryMat); br.position.y = -0.095; fa.add(br);
+        const ha = new THREE.Group(); ha.name = 'hand_' + L; ha.position.set(0, -0.195, 0); fa.add(ha);
+        const hm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.045), skinMat); hm.position.y = -0.032; ha.add(hm);
+        if (s === 1) {
+          weaponSocket = new THREE.Group(); weaponSocket.name = 'weapon_socket'; weaponSocket.position.set(0, -0.045, 0.02); ha.add(weaponSocket);
+        }
+
+        const lg = new THREE.Group(); lg.name = 'leg_' + L; lg.position.set(s * 0.105, -0.035, 0); hips.add(lg);
+        const th = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.052, 0.38, 7), skinMat); th.position.y = -0.19; lg.add(th);
+        const sn = new THREE.Group(); sn.name = 'shin_' + L; sn.position.set(0, -0.38, 0); lg.add(sn);
+        const bc = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 0.06, 7), accentMat); bc.position.y = -0.04; sn.add(bc);
+        const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.34, 7), primaryMat); bs.position.y = -0.21; sn.add(bs);
+        const ft = new THREE.Group(); ft.name = 'foot_' + L; ft.position.set(0, -0.38, 0); sn.add(ft);
+        const so = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.06, 0.19), darkMat); so.position.set(0, -0.03, 0.042); ft.add(so);
+        const tc = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.09, 6), secondaryMat); tc.rotation.x = Math.PI / 2; tc.position.set(0, -0.025, 0.145); ft.add(tc);
+      }
+
+      const wL = buildWingSide(-1, recipe, wingMats); wL.position.set(-0.075, 0.175, -0.14); chest.add(wL);
+      const wR = buildWingSide(1, recipe, wingMats); wR.position.set(0.075, 0.175, -0.14); chest.add(wR);
+      group.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      return { group, root, weapon_socket: weaponSocket };
+    }
+
+    const EYE_OPEN_X = -1.52, EYE_CLOSED_X = 0.04;
+    const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+    const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const smootherstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+
+    function evalWingStroke(phase, amp, bias, tipLag = 0.78) {
+      const pw = phase - 0.28 * Math.sin(phase);
+      const pt = phase - tipLag - 0.24 * Math.sin(phase - tipLag);
+      return { w1: Math.sin(pw) * amp + bias, wt: Math.sin(pt) * amp * 0.85, roll: Math.sin(pw + 0.25) * amp * 0.48 };
+    }
+    function evalEyeBlink(u, triggers = [0.42]) {
+      for (const c of triggers) {
+        if (Math.abs(u - c) < 0.045) {
+          const kn = u < c ? 1 - smoothstep(c - 0.032, c, u) : smoothstep(c, c + 0.045, u);
+          return lerp(EYE_OPEN_X, EYE_CLOSED_X, 1 - clamp(kn, 0, 1));
+        }
+      }
+      return EYE_OPEN_X;
+    }
+
+    function makeBasePose(ov = {}, rootPos = [0,0,0], hipsPos = [0,0.855,0]) {
+      const rotations = {};
+      for (const b of ALL_BONES) rotations[b] = ov[b] ? [...ov[b]] : (b === 'eyelid_L' || b === 'eyelid_R' ? [EYE_OPEN_X,0,0] : [0,0,0]);
+      return { rootPos: [...rootPos], hipsPos: [...hipsPos], rotations };
+    }
+    function lerpPose(a, b, t) {
+      const rotations = {};
+      for (const k of ALL_BONES) {
+        const ra = a.rotations[k] || [0,0,0], rb = b.rotations[k] || [0,0,0];
+        rotations[k] = [lerp(ra[0], rb[0], t), lerp(ra[1], rb[1], t), lerp(ra[2], rb[2], t)];
+      }
+      return {
+        rootPos: [lerp(a.rootPos[0], b.rootPos[0], t), lerp(a.rootPos[1], b.rootPos[1], t), lerp(a.rootPos[2], b.rootPos[2], t)],
+        hipsPos: [lerp(a.hipsPos[0], b.hipsPos[0], t), lerp(a.hipsPos[1], b.hipsPos[1], t), lerp(a.hipsPos[2], b.hipsPos[2], t)],
+        rotations
+      };
+    }
+
+    const _ikE = new THREE.Euler(0,0,0,'XYZ'), _ikQH = new THREE.Quaternion(), _ikQHI = new THREE.Quaternion();
+    const _ikHL = new THREE.Vector3(), _ikD = new THREE.Vector3(), _ikDir = new THREE.Vector3();
+    const _ikDown = new THREE.Vector3(0,-1,0), _ikAX = new THREE.Vector3(1,0,0), _ikAY = new THREE.Vector3(0,1,0);
+    const _ikQA = new THREE.Quaternion(), _ikQT = new THREE.Quaternion(), _ikQF = new THREE.Quaternion();
+    const _ikQL = new THREE.Quaternion(), _ikQS = new THREE.Quaternion(), _ikQFW = new THREE.Quaternion();
+    const _ikQC = new THREE.Quaternion(), _ikQFo = new THREE.Quaternion(), _ikOE = new THREE.Euler(0,0,0,'XYZ');
+
+    function solveLegIK(pose, side, ankleWorld, footWorldEuler = [0,0,0], turnout = 0.04) {
+      const L1 = 0.38, L2 = 0.38, hr = pose.rotations.hips || [0,0,0];
+      _ikE.set(hr[0], hr[1], hr[2], 'XYZ'); _ikQH.setFromEuler(_ikE); _ikQHI.copy(_ikQH).invert();
+      _ikHL.set(side * 0.105, -0.035, 0).applyQuaternion(_ikQH);
+      const hx = pose.rootPos[0] + pose.hipsPos[0] + _ikHL.x, hy = pose.rootPos[1] + pose.hipsPos[1] + _ikHL.y, hz = pose.rootPos[2] + pose.hipsPos[2] + _ikHL.z;
+      _ikD.set(ankleWorld[0] - hx, ankleWorld[1] - hy, ankleWorld[2] - hz).applyQuaternion(_ikQHI);
+      const dist = clamp(_ikD.length(), 0.14, L1 + L2 - 0.004); _ikDir.copy(_ikD).normalize();
+      const hipFlex = Math.acos(clamp((L1*L1 + dist*dist - L2*L2) / (2*L1*dist), -1, 1));
+      const kneeBend = Math.max(0.03, Math.PI - Math.acos(clamp((L1*L1 + L2*L2 - dist*dist) / (2*L1*L2), -1, 1)));
+      _ikQA.setFromUnitVectors(_ikDown, _ikDir); _ikQT.setFromAxisAngle(_ikAY, side * turnout); _ikQF.setFromAxisAngle(_ikAX, -hipFlex);
+      _ikQL.copy(_ikQA).multiply(_ikQT).multiply(_ikQF); _ikQS.setFromAxisAngle(_ikAX, kneeBend);
+      _ikE.set(footWorldEuler[0], footWorldEuler[1], footWorldEuler[2], 'XYZ'); _ikQFW.setFromEuler(_ikE);
+      _ikQC.copy(_ikQH).multiply(_ikQL).multiply(_ikQS); _ikQFo.copy(_ikQC).invert().multiply(_ikQFW);
+      const L = side === -1 ? 'L' : 'R';
+      _ikOE.setFromQuaternion(_ikQL, 'XYZ'); pose.rotations['leg_' + L] = [_ikOE.x, _ikOE.y, _ikOE.z];
+      pose.rotations['shin_' + L] = [kneeBend, 0, 0];
+      _ikOE.setFromQuaternion(_ikQFo, 'XYZ'); pose.rotations['foot_' + L] = [_ikOE.x, _ikOE.y, _ikOE.z];
+    }
+
+    const OVERLAP_LAG = {
+      root:0, hips:0, spine:0.022, chest:0.042, neck:0.056, head:0.072,
+      shoulder_L:0.034, arm_L:0.054, forearm_L:0.08, hand_L:0.104,
+      shoulder_R:0.034, arm_R:0.054, forearm_R:0.08, hand_R:0.104,
+      leg_L:0, shin_L:0, foot_L:0, leg_R:0, shin_R:0, foot_R:0,
+      wing_L:0.048, wing_tip_L:0.092, wing_R:0.048, wing_tip_R:0.092, eyelid_L:0, eyelid_R:0
+    };
+    function hermite1D(t, pts) {
+      if (pts.length === 0) return 0; if (pts.length === 1 || t <= pts[0].t) return pts[0].v;
+      if (t >= pts[pts.length - 1].t) return pts[pts.length - 1].v;
+      let i = 0; for (let k = 0; k < pts.length - 1; k++) { if (t >= pts[k].t && t <= pts[k + 1].t) { i = k; break; } }
+      const p1 = pts[i], p2 = pts[i + 1], dt = Math.max(1e-4, p2.t - p1.t), s = clamp((t - p1.t) / dt, 0, 1);
+      if (Math.abs(p2.v - p1.v) < 1e-5) return p1.v;
+      const p0 = i > 0 ? pts[i - 1] : null, p3 = i + 2 < pts.length ? pts[i + 2] : null;
+      const d1 = (p2.v - p1.v) / dt, d0 = p0 ? (p1.v - p0.v) / Math.max(1e-4, p1.t - p0.t) : d1, d2 = p3 ? (p3.v - p2.v) / Math.max(1e-4, p3.t - p2.t) : d1;
+      const m1 = (p0 ? (d0 * d1 <= 0 ? 0 : (d0 + d1) * 0.52) : 0) * dt;
+      const m2 = (p3 ? (d1 * d2 <= 0 ? 0 : (d1 + d2) * 0.52) : 0) * dt;
+      const s2 = s * s, s3 = s2 * s;
+      return (2*s3 - 3*s2 + 1)*p1.v + (s3 - 2*s2 + s)*m1 + (-2*s3 + 3*s2)*p2.v + (s3 - s2)*m2;
+    }
+    const sampleVec3H = (u, pts) => [
+      hermite1D(u, pts.map((p) => ({ t: p.t, v: p.v[0] }))),
+      hermite1D(u, pts.map((p) => ({ t: p.t, v: p.v[1] }))),
+      hermite1D(u, pts.map((p) => ({ t: p.t, v: p.v[2] })))
+    ];
+    function sampleFluidKeyframes(u, base, keys, opts = {}) {
+      const { wingHz = 1.6, wingAmp = 0.14, useOverlap = true, blinkAt = [0.68] } = opts;
+      const cl = clamp(u, 0, 1);
+      const rPts = keys.filter((k) => k.rootPos !== undefined || k.t === 0 || k.t === 1).map((k) => ({ t: k.t, v: k.rootPos ?? base.rootPos }));
+      const hPts = keys.filter((k) => k.hipsPos !== undefined || k.t === 0 || k.t === 1).map((k) => ({ t: k.t, v: k.hipsPos ?? base.hipsPos }));
+      const pose = makeBasePose({}, sampleVec3H(cl, rPts), sampleVec3H(cl, hPts));
+      for (const bone of ALL_BONES) {
+        if (bone === 'eyelid_L' || bone === 'eyelid_R') continue;
+        const lag = useOverlap ? (OVERLAP_LAG[bone] || 0) : 0;
+        const uB = clamp(cl - lag * Math.sin(cl * Math.PI), 0, 1);
+        const pts = keys.filter((k) => k.rot[bone] !== undefined || k.t === 0 || k.t === 1).map((k) => ({ t: k.t, v: k.rot[bone] ?? base.rotations[bone] ?? [0,0,0] }));
+        pose.rotations[bone] = sampleVec3H(uB, pts);
+      }
+      const { w1, wt, roll } = evalWingStroke(cl * Math.PI * 2 * Math.max(1, Math.round(wingHz)), wingAmp, 0.04, 0.8);
+      pose.rotations.wing_L[1] += w1; pose.rotations.wing_L[2] += roll; pose.rotations.wing_tip_L[1] += wt;
+      pose.rotations.wing_R[1] -= w1; pose.rotations.wing_R[2] -= roll; pose.rotations.wing_tip_R[1] -= wt;
+      const bx = evalEyeBlink(cl, blinkAt); pose.rotations.eyelid_L = [bx,0,0]; pose.rotations.eyelid_R = [bx,0,0];
+      return pose;
+    }
+
+    const getCombatNeutral = () => makeBasePose({
+      hips:[0.04,-0.2,0], spine:[0.07,0.09,0], chest:[0.04,0.11,0], neck:[-0.04,0,0], head:[-0.03,0.02,0],
+      shoulder_L:[0,0,0.04], arm_L:[-0.2,0.16,-0.32], forearm_L:[-0.76,0,0.18], hand_L:[0.08,0,0.06],
+      shoulder_R:[0,0,-0.04], arm_R:[-0.24,-0.14,0.34], forearm_R:[-0.68,0,-0.12], hand_R:[0.12,0,0],
+      leg_L:[-0.18,0.14,-0.08], shin_L:[0.28,0,0], foot_L:[-0.1,0,0], leg_R:[0.16,-0.14,0.08], shin_R:[0.22,0,0], foot_R:[-0.34,0,0],
+      wing_L:[0.08,0.28,0.05], wing_tip_L:[0,0.1,0], wing_R:[0.08,-0.28,-0.05], wing_tip_R:[0,-0.1,0]
+    }, [0,0,0], [0,0.815,0]);
+
+    const getStandingNeutral = () => makeBasePose({
+      hips:[0.02,0,0], spine:[0.05,0,0], chest:[0.02,0,0], neck:[-0.04,0,0], head:[-0.03,0,0],
+      arm_L:[0.08,0,-0.22], forearm_L:[-0.24,0,0], arm_R:[0.08,0,0.22], forearm_R:[-0.24,0,0],
+      leg_L:[-0.06,0.04,-0.03], shin_L:[0.11,0,0], foot_L:[-0.05,0,0], leg_R:[-0.06,-0.04,0.03], shin_R:[0.11,0,0], foot_R:[-0.05,0,0],
+      wing_L:[0.08,0.32,0], wing_tip_L:[0,0.08,0], wing_R:[0.08,-0.32,0], wing_tip_R:[0,-0.08,0]
+    });
+
+    function evalWalkLeg(phase, side) {
+      const p = ((phase % 1) + 1) % 1, x = side * 0.098, st = 0.54, zF = 0.28, zB = -0.28;
+      if (p <= st) {
+        const s = p / st, z = lerp(zF, zB, s); let y = 0.06, pt = 0;
+        if (s < 0.14) { const k = 1 - smoothstep(0, 0.14, s); pt = 0.24 * k; y = 0.06 + 0.022 * k; }
+        else if (s > 0.72) { const k = smootherstep(0.72, 1, s); pt = -0.44 * k; y = 0.06 + 0.054 * k; }
+        return { pos: [x, y, z], pitch: pt };
+      }
+      const s = (p - st) / (1 - st), z = lerp(zB, zF, smootherstep(0, 1, s)), arch = Math.pow(Math.sin(Math.PI * s), 0.85);
+      return { pos: [x, 0.06 + 0.054*(1-s) + arch*0.105 + 0.022*s, z], pitch: lerp(-0.44, 0.24, smootherstep(0.1, 0.95, s)) - arch*0.12 };
+    }
+    function evalRunLeg(phase, side) {
+      const p = ((phase % 1) + 1) % 1, x = side * 0.095, st = 0.36, zF = 0.31, zB = -0.31;
+      if (p <= st) {
+        const s = p / st, z = lerp(zF, zB, s); let y = 0.062, pt = 0;
+        if (s < 0.16) { const k = 1 - smoothstep(0, 0.16, s); pt = 0.14 * k; y = 0.062 + 0.018 * k; }
+        else if (s > 0.65) { const k = smootherstep(0.65, 1, s); pt = -0.52 * k; y = 0.062 + 0.06 * k; }
+        return { pos: [x, y, z], pitch: pt };
+      }
+      const s = (p - st) / (1 - st), z = lerp(zB, zF, smootherstep(0, 1, s)), arch = Math.pow(Math.sin(Math.PI * s), 0.78);
+      return { pos: [x, 0.062 + 0.06*(1-s) + arch*0.235 + 0.018*s, z], pitch: lerp(-0.52, 0.14, smootherstep(0.15, 0.95, s)) - arch*0.25 };
+    }
+
+    function evalIdleAlasTierra(u) {
+      const p = u * Math.PI * 2, br = Math.sin(p), bc = Math.cos(p), ws = evalWingStroke(p * 6, 0.28, 0.36, 0.85), bx = evalEyeBlink(u, [0.42]);
+      const pose = makeBasePose({
+        hips:[0.02,br*0.025,br*0.022], spine:[0.1+bc*0.02,-br*0.02,-br*0.015], chest:[0.02+br*0.025,0,0], neck:[-0.06,br*0.02,0], head:[-0.05+br*0.022,br*0.045,-br*0.02],
+        eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[0,0,0.04+br*0.015], arm_L:[0.08+br*0.032,0,-0.22-br*0.025], forearm_L:[-0.24-bc*0.025,0,0.04], hand_L:[br*0.04,0,0.06],
+        shoulder_R:[0,0,-0.04-br*0.015], arm_R:[0.08-br*0.028,0,0.22+br*0.025], forearm_R:[-0.24+bc*0.025,0,-0.04], hand_R:[-br*0.04,0,-0.06],
+        wing_L:[0.08,ws.w1,ws.roll], wing_tip_L:[0,0.1+ws.wt,0], wing_R:[0.08,-ws.w1,-ws.roll], wing_tip_R:[0,-0.1-ws.wt,0]
+      }, [0,0,0], [br*0.012,0.842+br*0.006,0]);
+      solveLegIK(pose, -1, [-0.105,0.06,0.025], [0,0.05,0], 0.06); solveLegIK(pose, 1, [0.105,0.06,-0.025], [0,-0.05,0], 0.06);
+      return pose;
+    }
+    function evalVuelo(u) {
+      const p = u * Math.PI * 2, bob = Math.sin(p), bc = Math.cos(p), wp = p * 7, ws = evalWingStroke(wp, 0.56, 0.44, 0.85), bx = evalEyeBlink(u, [0.6]);
+      return makeBasePose({
+        hips:[0.17+bc*0.028,0,bob*0.015], spine:[0.12+bob*0.024,0,0], chest:[0.04+Math.cos(wp)*0.02,0,0], neck:[-0.14,0,0], head:[-0.14+bob*0.025,0,0],
+        eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[-0.1,0.18,0.1], arm_L:[0.36+bob*0.055,0.18,-0.78-bob*0.06], forearm_L:[-0.32+bc*0.04,0,0.15], hand_L:[0.15+bob*0.05,0,0.1],
+        shoulder_R:[-0.1,-0.18,-0.1], arm_R:[0.36+bob*0.055,-0.18,0.78+bob*0.06], forearm_R:[-0.32+bc*0.04,0,-0.15], hand_R:[0.15+bob*0.05,0,-0.1],
+        leg_L:[0.22+bob*0.035,0,0.055], shin_L:[0.16+bc*0.03,0,0], foot_L:[0.58+bob*0.04,0,0], leg_R:[0.3+bob*0.035,0,-0.055], shin_R:[0.36-bc*0.03,0,0], foot_R:[0.62+bob*0.04,0,0],
+        wing_L:[0.16,ws.w1,ws.roll], wing_tip_L:[0,0.12+ws.wt,0], wing_R:[0.16,-ws.w1,-ws.roll], wing_tip_R:[0,-0.12-ws.wt,0]
+      }, [0,1.25+bob*0.09,0], [0,0.86,0]);
+    }
+    function evalFlotar(u) {
+      const p = u * Math.PI * 2, bob = Math.sin(p), bc = Math.cos(p), ws = evalWingStroke(p * 5, 0.38, 0.36, 0.85), bx = evalEyeBlink(u, [0.48]);
+      return makeBasePose({
+        hips:[0.04,0,bob*0.03], spine:[0.05+bc*0.022,0,-bob*0.02], chest:[0.02+bob*0.022,0,0], neck:[-0.04,0,0], head:[-0.04+bc*0.03,bob*0.065,-bob*0.03],
+        eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[0,0,0.06+bob*0.02], arm_L:[0.06+bob*0.045,0.05,-0.44-bob*0.065], forearm_L:[-0.42+bc*0.055,0,0.1], hand_L:[0.1+bob*0.04,0,0.08],
+        shoulder_R:[0,0,-0.06-bob*0.02], arm_R:[0.06+bob*0.045,-0.05,0.44+bob*0.065], forearm_R:[-0.42+bc*0.055,0,-0.1], hand_R:[0.1+bob*0.04,0,-0.08],
+        leg_L:[0.06+bob*0.045,0.04,-0.02], shin_L:[0.16+bc*0.045,0,0], foot_L:[0.38+bob*0.04,0,0], leg_R:[-0.26+bob*0.045,-0.05,0.03], shin_R:[0.64-bc*0.055,0,0], foot_R:[0.42+bob*0.04,0,0],
+        wing_L:[0.1,ws.w1,ws.roll], wing_tip_L:[0,0.12+ws.wt,0], wing_R:[0.1,-ws.w1,-ws.roll], wing_tip_R:[0,-0.12-ws.wt,0]
+      }, [0,1.05+bob*0.11,0], [0,0.86,0]);
+    }
+    function evalDespegue(u) {
+      const st = evalIdleAlasTierra(0), en = evalVuelo(0);
+      const crouch = smootherstep(0, 0.24, u) * (1 - smootherstep(0.24, 0.56, u)), launch = smootherstep(0.24, 0.72, u);
+      const rise = 1.25 * smootherstep(0.25, 0.84, u) + Math.sin(smootherstep(0.45, 0.95, u) * Math.PI) * 0.11;
+      const ws = evalWingStroke(u * Math.PI * 2 * 9, 0.64, 0.45, 0.75), bx = evalEyeBlink(u, [0.2]);
+      const mid = makeBasePose({
+        hips:[0.06+crouch*0.15+launch*0.12,0,0], spine:[0.11+crouch*0.24+launch*0.1,0,0], chest:[0.04+crouch*0.1,0,0], neck:[-0.08-launch*0.06,0,0], head:[-0.08-crouch*0.1-launch*0.05,0,0],
+        eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[-0.05-launch*0.08,launch*0.15,launch*0.1], arm_L:[0.1+crouch*0.35+launch*0.34,launch*0.2,-0.25-launch*0.66], forearm_L:[-0.25-crouch*0.45+launch*0.15,0,launch*0.14], hand_L:[0.1,0,0.08],
+        shoulder_R:[-0.05-launch*0.08,-launch*0.15,-launch*0.1], arm_R:[0.1+crouch*0.35+launch*0.34,-launch*0.2,0.25+launch*0.66], forearm_R:[-0.25-crouch*0.45+launch*0.15,0,-launch*0.14], hand_R:[0.1,0,-0.08],
+        leg_L:[0.22*launch,0,0.05*launch], shin_L:[0.18*launch,0,0], foot_L:[0.58*launch,0,0], leg_R:[0.3*launch,0,-0.05*launch], shin_R:[0.36*launch,0,0], foot_R:[0.62*launch,0,0],
+        wing_L:[0.15,ws.w1,ws.roll], wing_tip_L:[0,0.14+ws.wt,0], wing_R:[0.15,-ws.w1,-ws.roll], wing_tip_R:[0,-0.14-ws.wt,0]
+      }, [0,rise,0], [0,0.855-crouch*0.22,0]);
+      const gc = 1 - smootherstep(0.24, 0.34, u);
+      if (gc > 0.001) {
+        const ik = makeBasePose(mid.rotations, mid.rootPos, mid.hipsPos);
+        solveLegIK(ik, -1, [-0.105,0.06,0.03], [0,0.04,0], 0.06); solveLegIK(ik, 1, [0.105,0.06,-0.03], [0,-0.04,0], 0.06);
+        for (const k of ['leg_L','shin_L','foot_L','leg_R','shin_R','foot_R']) for (let i=0;i<3;i++) mid.rotations[k][i] = lerp(mid.rotations[k][i], ik.rotations[k][i], gc);
+      }
+      if (u < 0.14) return lerpPose(st, mid, smootherstep(0, 0.14, u));
+      if (u > 0.72) return lerpPose(mid, en, smootherstep(0.72, 1, u));
+      return mid;
+    }
+
+    function evaluatePose(name, u) {
+      const p = u * Math.PI * 2, s = Math.sin(p), c = Math.cos(p), b2 = Math.sin(p * 2 + 0.6), c2 = Math.cos(p * 2 - 0.4);
+      if (name === 'Caminar') {
+        const bob = Math.sin(p * 2 - 0.65), ws = evalWingStroke(p * 2, 0.12, 0.34, 0.75), bx = evalEyeBlink(u, [0.45]);
+        const pose = makeBasePose({
+          hips:[0.035,-s*0.075,c*0.035], spine:[0.06+bob*0.015,s*0.065,-c*0.028], chest:[0.035,s*0.085,0], neck:[-0.045,-s*0.065,0], head:[-0.035+bob*0.014,-s*0.055,0],
+          eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[0,s*0.05,0.03], arm_L:[Math.sin(p-0.25)*0.36+0.05,0,-0.21], forearm_L:[-0.34-Math.max(0,-Math.sin(p-0.35))*0.24,0,0.05], hand_L:[0.05+c*0.06,0,0.04],
+          shoulder_R:[0,-s*0.05,-0.03], arm_R:[-Math.sin(p-0.25)*0.36+0.05,0,0.21], forearm_R:[-0.34-Math.max(0,Math.sin(p-0.35))*0.24,0,-0.05], hand_R:[0.05-c*0.06,0,-0.04],
+          wing_L:[0.1,ws.w1,ws.roll], wing_tip_L:[0,0.1+ws.wt,0], wing_R:[0.1,-ws.w1,-ws.roll], wing_tip_R:[0,-0.1-ws.wt,0]
+        }, [0,0,0], [c*0.018, 0.802 + bob*0.028, 0]);
+        const tL = evalWalkLeg(u, -1), tR = evalWalkLeg(u + 0.5, 1);
+        solveLegIK(pose, -1, tL.pos, [tL.pitch,0.04,0], 0.05); solveLegIK(pose, 1, tR.pos, [tR.pitch,-0.04,0], 0.05);
+        return pose;
+      }
+      if (name === 'Correr') {
+        const sp = Math.sin(p * 2 - 1.05), ws = evalWingStroke(p * 2, 0.18, 0.46, 0.7), bx = evalEyeBlink(u, [0.55]);
+        const pose = makeBasePose({
+          hips:[0.14,-s*0.13,c*0.04], spine:[0.16+sp*0.025,s*0.12,-c*0.035], chest:[0.1,s*0.14,0], neck:[-0.14,-s*0.09,0], head:[-0.13+sp*0.02,-s*0.06,0],
+          eyelid_L:[bx,0,0], eyelid_R:[bx,0,0], shoulder_L:[0,s*0.09,0.05], arm_L:[Math.sin(p-0.25)*0.74+0.12,0.08,-0.28], forearm_L:[-1.32-Math.max(0,-Math.sin(p-0.3))*0.35,0,0.12], hand_L:[0.15,0,0.08],
+          shoulder_R:[0,-s*0.09,-0.05], arm_R:[-Math.sin(p-0.25)*0.74+0.12,-0.08,0.28], forearm_R:[-1.32-Math.max(0,Math.sin(p-0.3))*0.35,0,-0.12], hand_R:[0.15,0,-0.08],
+          wing_L:[0.22,ws.w1,ws.roll], wing_tip_L:[0,0.16+ws.wt,0], wing_R:[0.22,-ws.w1,-ws.roll], wing_tip_R:[0,-0.16-ws.wt,0]
+        }, [0,0,0], [c*0.02, 0.785 + sp*0.062, 0]);
+        const tL = evalRunLeg(u, -1), tR = evalRunLeg(u + 0.5, 1);
+        solveLegIK(pose, -1, tL.pos, [tL.pitch,0.03,0], 0.04); solveLegIK(pose, 1, tR.pos, [tR.pitch,-0.03,0], 0.04);
+        return pose;
+      }
+      if (name === 'AgacharseRecoger') {
+        const pose = sampleFluidKeyframes(u, getStandingNeutral(), [
+          {t:0,hipsPos:[0,0.855,0],rot:{}},
+          {t:0.14,hipsPos:[-0.02,0.835,-0.015],rot:{hips:[-0.02,0.08,-0.04],spine:[0.02,-0.05,0.03],chest:[0,-0.06,0.03],head:[0.14,-0.04,0],arm_R:[0.18,-0.1,0.32],forearm_R:[-0.48,0,-0.1],arm_L:[0.12,0.05,-0.28]}},
+          {t:0.34,hipsPos:[-0.01,0.56,-0.02],rot:{hips:[0.16,-0.1,-0.02],spine:[0.26,0.06,0],chest:[0.18,0.08,0],neck:[-0.14,0,0],head:[-0.16,0.04,0],arm_R:[-0.72,-0.18,0.36],forearm_R:[-0.36,0,-0.06],hand_R:[0.1,0,0],arm_L:[0.28,-0.1,-0.44],forearm_L:[-0.45,0,0.1]}},
+          {t:0.45,hipsPos:[0,0.46,0.02],rot:{hips:[0.24,-0.14,0],spine:[0.34,0.08,0],chest:[0.22,0.1,0],neck:[-0.2,0,0],head:[-0.26,0.04,0],arm_R:[-1.14,-0.12,0.1],forearm_R:[-0.14,0,0],hand_R:[0.18,0,0],arm_L:[0.34,-0.12,-0.48],forearm_L:[-0.52,0,0.12]}},
+          {t:0.57,hipsPos:[0,0.455,0.02],rot:{hips:[0.24,-0.14,0],spine:[0.33,0.08,0],chest:[0.21,0.1,0],neck:[-0.18,0,0],head:[-0.25,0.04,0],arm_R:[-1.12,-0.08,0.08],forearm_R:[-0.34,0,0],hand_R:[0.38,0,0.12],arm_L:[0.32,-0.12,-0.46],forearm_L:[-0.5,0,0.12]}},
+          {t:0.78,hipsPos:[0.01,0.76,0.01],rot:{hips:[0.08,0.04,0.02],spine:[0.14,0.04,0],chest:[0.08,0.04,0],head:[-0.08,0,0],arm_R:[-0.42,0.12,0.24],forearm_R:[-0.88,0,-0.16],hand_R:[0.22,0,0],arm_L:[0.14,0,-0.32],forearm_L:[-0.32,0,0]}},
+          {t:1,hipsPos:[0,0.855,0],rot:{}}
+        ], { wingHz:2, wingAmp:0.16, blinkAt:[0.52] });
+        solveLegIK(pose, -1, [-0.115,0.06,0.07], [0,0.08,0], 0.09); solveLegIK(pose, 1, [0.115,0.06,-0.08], [0,-0.08,0], 0.08);
+        return pose;
+      }
+      if (name === 'RecogerDePie') {
+        const pose = sampleFluidKeyframes(u, getStandingNeutral(), [
+          {t:0,hipsPos:[0,0.855,0],rot:{}},
+          {t:0.15,hipsPos:[-0.025,0.84,-0.015],rot:{hips:[-0.01,0.1,-0.04],spine:[0.03,-0.06,0.03],head:[0.12,-0.05,0],arm_R:[0.14,-0.12,0.36],forearm_R:[-0.42,0,-0.08],arm_L:[0.1,0.04,-0.26]}},
+          {t:0.42,hipsPos:[-0.01,0.72,0.015],rot:{hips:[0.22,-0.16,-0.03],spine:[0.34,0.1,0.02],chest:[0.22,0.12,0],neck:[-0.18,0,0],head:[-0.26,0.04,0],arm_R:[-0.94,-0.14,0.12],forearm_R:[-0.18,0,0],hand_R:[0.22,0,0],arm_L:[0.28,-0.08,-0.38],forearm_L:[-0.46,0,0.08]}},
+          {t:0.55,hipsPos:[-0.01,0.715,0.015],rot:{hips:[0.21,-0.15,-0.03],spine:[0.32,0.1,0.02],chest:[0.21,0.11,0],neck:[-0.16,0,0],head:[-0.24,0.04,0],arm_R:[-0.92,-0.08,0.1],forearm_R:[-0.4,0,0],hand_R:[0.38,0,0.12],arm_L:[0.26,-0.08,-0.36],forearm_L:[-0.44,0,0.08]}},
+          {t:0.8,hipsPos:[0.01,0.84,0],rot:{hips:[0.04,0.03,0.02],spine:[0.06,0.03,0],chest:[0.02,0.03,0],head:[-0.04,0,0],arm_R:[-0.28,0.08,0.24],forearm_R:[-0.72,0,-0.1]}},
+          {t:1,hipsPos:[0,0.855,0],rot:{}}
+        ], { wingHz:2, wingAmp:0.14, blinkAt:[0.5] });
+        solveLegIK(pose, -1, [-0.105,0.06,0.06], [0,0.05,0], 0.06); solveLegIK(pose, 1, [0.105,0.06,-0.06], [0,-0.05,0], 0.06);
+        return pose;
+      }
+      if (name === 'DescenderRecogerSuelo') {
+        const pose = sampleFluidKeyframes(u, evalFlotar(0), [
+          {t:0,rootPos:[0,1.15,0],hipsPos:[0,0.86,0],rot:{}},
+          {t:0.18,rootPos:[0,0.72,0],hipsPos:[0,0.84,0],rot:{hips:[0.06,0,0],spine:[0.08,0,0],head:[0.14,0,0],arm_L:[0.12,0,-0.68],arm_R:[0.12,0,0.68],leg_L:[-0.18,0.04,-0.05],shin_L:[0.42,0,0],foot_L:[0.22,0,0],leg_R:[-0.12,-0.04,0.05],shin_R:[0.34,0,0],foot_R:[0.24,0,0]}},
+          {t:0.38,rootPos:[0,0,0],hipsPos:[0,0.52,0.02],rot:{hips:[0.22,-0.12,0],spine:[0.32,0.08,0],chest:[0.2,0.1,0],neck:[-0.16,0,0],head:[-0.24,0.03,0],arm_R:[-1.06,-0.12,0.12],forearm_R:[-0.16,0,0],hand_R:[0.18,0,0],arm_L:[0.3,0,-0.48],forearm_L:[-0.45,0,0.1]}},
+          {t:0.56,rootPos:[0,0,0],hipsPos:[0,0.49,0.02],rot:{hips:[0.24,-0.14,0],spine:[0.35,0.08,0],chest:[0.22,0.1,0],neck:[-0.18,0,0],head:[-0.26,0.03,0],arm_R:[-1.08,-0.08,0.08],forearm_R:[-0.36,0,0],hand_R:[0.36,0,0.1],arm_L:[0.32,0,-0.48],forearm_L:[-0.48,0,0.1]}},
+          {t:0.78,rootPos:[0,0.88,0],hipsPos:[0,0.86,0],rot:{hips:[0.1,0,0],spine:[0.08,0,0],chest:[0.04,0,0],head:[-0.08,0,0],arm_R:[-0.36,0.08,0.48],forearm_R:[-0.68,0,-0.1],arm_L:[0.14,0,-0.58],leg_L:[0.08,0.04,-0.03],shin_L:[0.26,0,0],foot_L:[0.42,0,0],leg_R:[-0.22,-0.04,0.03],shin_R:[0.68,0,0],foot_R:[0.46,0,0]}},
+          {t:1,rootPos:[0,1.15,0],hipsPos:[0,0.86,0],rot:{}}
+        ], { wingHz:6, wingAmp:0.44, blinkAt:[0.5] });
+        const gc = smoothstep(0.32, 0.39, u) * (1 - smoothstep(0.57, 0.65, u));
+        if (gc > 0.001) {
+          const ik = makeBasePose(pose.rotations, pose.rootPos, pose.hipsPos);
+          solveLegIK(ik, -1, [-0.11,0.06,0.07], [0,0.06,0], 0.08); solveLegIK(ik, 1, [0.11,0.06,-0.07], [0,-0.06,0], 0.08);
+          for (const k of ['leg_L','shin_L','foot_L','leg_R','shin_R','foot_R']) for (let i=0;i<3;i++) pose.rotations[k][i] = lerp(pose.rotations[k][i], ik.rotations[k][i], gc);
+        }
+        return pose;
+      }
+      if (name === 'DescenderRecogerAire') return sampleFluidKeyframes(u, evalFlotar(0), [
+        {t:0,rootPos:[0,1.15,0],hipsPos:[0,0.86,0],rot:{}},
+        {t:0.22,rootPos:[0,0.62,0.02],hipsPos:[0,0.86,0],rot:{hips:[0.18,-0.08,0.04],spine:[0.2,0.06,0],head:[0.12,0,0],arm_L:[0.22,0.08,-0.62],arm_R:[-0.38,-0.14,0.32],forearm_R:[-0.45,0,0],leg_L:[0.22,0,-0.04],shin_L:[0.48,0,0],foot_L:[0.46,0,0],leg_R:[-0.08,0,0.04],shin_R:[0.74,0,0],foot_R:[0.5,0,0]}},
+        {t:0.44,rootPos:[0,0.38,0.04],hipsPos:[0,0.85,0],rot:{hips:[0.28,-0.16,0.05],spine:[0.36,0.12,0],chest:[0.24,0.14,0],neck:[-0.22,0,0],head:[-0.28,0.04,0],arm_R:[-1.06,-0.14,0.12],forearm_R:[-0.18,0,0],hand_R:[0.2,0,0],arm_L:[0.28,0.05,-0.64],forearm_L:[-0.48,0,0.12],leg_L:[0.26,0,-0.05],shin_L:[0.62,0,0],foot_L:[0.48,0,0],leg_R:[-0.14,0,0.05],shin_R:[0.92,0,0],foot_R:[0.52,0,0]}},
+        {t:0.56,rootPos:[0,0.4,0.03],hipsPos:[0,0.85,0],rot:{hips:[0.24,-0.12,0.04],spine:[0.3,0.1,0],chest:[0.18,0.1,0],head:[-0.24,0.04,0],arm_R:[-0.95,-0.06,0.1],forearm_R:[-0.46,0,0],hand_R:[0.34,0,0.1],arm_L:[0.24,0.05,-0.6],leg_L:[0.22,0,-0.04],shin_L:[0.56,0,0],foot_L:[0.46,0,0],leg_R:[-0.16,0,0.04],shin_R:[0.85,0,0],foot_R:[0.5,0,0]}},
+        {t:0.8,rootPos:[0,0.96,0],hipsPos:[0,0.86,0],rot:{hips:[0.08,0,0],spine:[0.08,0,0],head:[-0.08,0,0],arm_R:[-0.28,0.06,0.48],forearm_R:[-0.62,0,-0.1],arm_L:[0.1,0,-0.52]}},
+        {t:1,rootPos:[0,1.15,0],hipsPos:[0,0.86,0],rot:{}}
+      ], { wingHz:7, wingAmp:0.45, blinkAt:[0.5] });
+      if (name === 'AterrizajeAlas') {
+        const pose = sampleFluidKeyframes(u, getStandingNeutral(), [
+          {t:0,rootPos:[0,1.2,0],hipsPos:[0,0.86,0],rot:{hips:[0.06,0,0],spine:[0.08,0,0],head:[0.12,0,0],leg_L:[-0.16,0,-0.05],shin_L:[0.4,0,0],foot_L:[0.3,0,0],leg_R:[0.08,0,0.05],shin_R:[0.22,0,0],foot_R:[0.34,0,0],arm_L:[0.14,0,-0.72],arm_R:[0.14,0,0.72]}},
+          {t:0.4,rootPos:[0,0.24,0],hipsPos:[0,0.82,0],rot:{hips:[-0.04,0,0],spine:[0.04,0,0],head:[0.08,0,0],arm_L:[0.18,0,-0.85],arm_R:[0.18,0,0.85],leg_L:[-0.28,0.05,-0.06],shin_L:[0.46,0,0],foot_L:[0.1,0,0],leg_R:[-0.22,-0.05,0.06],shin_R:[0.38,0,0],foot_R:[0.1,0,0]}},
+          {t:0.62,rootPos:[0,0,0],hipsPos:[0,0.58,0.02],rot:{hips:[0.16,0,0],spine:[0.22,0,0],chest:[0.12,0,0],head:[-0.16,0,0],arm_L:[0.22,0,-0.54],forearm_L:[-0.42,0,0],arm_R:[0.22,0,0.54],forearm_R:[-0.42,0,0]}},
+          {t:0.84,rootPos:[0,0,0],hipsPos:[0,0.865,0],rot:{hips:[0.01,0,0],spine:[0.04,0,0]}},
+          {t:1,rootPos:[0,0,0],hipsPos:[0,0.855,0],rot:{}}
+        ], { wingHz:4, wingAmp:0.36, blinkAt:[0.64] });
+        const gc = smoothstep(0.5, 0.58, u);
+        if (gc > 0.001) {
+          const ik = makeBasePose(pose.rotations, pose.rootPos, pose.hipsPos);
+          solveLegIK(ik, -1, [-0.11,0.06,0.04], [0,0.04,0], 0.06); solveLegIK(ik, 1, [0.11,0.06,-0.04], [0,-0.04,0], 0.06);
+          for (const k of ['leg_L','shin_L','foot_L','leg_R','shin_R','foot_R']) for (let i=0;i<3;i++) pose.rotations[k][i] = lerp(pose.rotations[k][i], ik.rotations[k][i], gc);
+        }
+        return pose;
+      }
+      if (name === 'TransicionTierraVuelo' || name === 'Despegue') return evalDespegue(u);
+      if (name === 'IdleAlasTierra') return evalIdleAlasTierra(u);
+      if (name === 'AleteoTierra') { const q = evalIdleAlasTierra(u); const wp = u*Math.PI*2*6, ws = evalWingStroke(wp,0.46,0.42,0.8); q.rotations.chest[0]+=Math.cos(wp)*0.03; q.rotations.wing_L=[0.12,ws.w1,ws.roll]; q.rotations.wing_tip_L=[0,0.14+ws.wt,0]; q.rotations.wing_R=[0.12,-ws.w1,-ws.roll]; q.rotations.wing_tip_R=[0,-0.14-ws.wt,0]; return q; }
+      if (name === 'AleteoDespegue') { const wp=u*Math.PI*2*5, ws=evalWingStroke(wp,0.68,0.46,0.7), bx=evalEyeBlink(u,[0.5]); return makeBasePose({hips:[0.14,0,0],spine:[0.15,0,0],chest:[0.06+Math.cos(wp)*0.045,0,0],neck:[-0.1,0,0],head:[-0.1,0,0],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],arm_L:[0.28,0.15,-0.75],forearm_L:[-0.35,0,0],arm_R:[0.28,-0.15,0.75],forearm_R:[-0.35,0,0],leg_L:[0.12,0,0.03],shin_L:[0.3,0,0],foot_L:[0.55,0,0],leg_R:[0.2,0,-0.03],shin_R:[0.42,0,0],foot_R:[0.58,0,0],wing_L:[0.15,ws.w1,ws.roll],wing_tip_L:[0,0.16+ws.wt,0],wing_R:[0.15,-ws.w1,-ws.roll],wing_tip_R:[0,-0.16-ws.wt,0]},[0,0.75+s*0.085,0],[0,0.86,0]); }
+      if (name === 'Flotar') return evalFlotar(u);
+      if (name === 'AleteoFlotar') { const q=evalFlotar(u); const wp=u*Math.PI*2*4, ws=evalWingStroke(wp,0.48,0.38,0.88); q.rotations.chest[0]+=Math.cos(wp)*0.025; q.rotations.wing_L=[0.12,ws.w1,ws.roll]; q.rotations.wing_tip_L=[0,0.14+ws.wt,0]; q.rotations.wing_R=[0.12,-ws.w1,-ws.roll]; q.rotations.wing_tip_R=[0,-0.14-ws.wt,0]; return q; }
+      if (name === 'Vuelo') return evalVuelo(u);
+      if (name === 'AleteoVuelo') { const q=evalVuelo(u); const wp=u*Math.PI*2*7, ws=evalWingStroke(wp,0.68,0.46,0.75); q.rotations.chest[0]+=Math.cos(wp)*0.045; q.rotations.wing_L=[0.2,ws.w1,ws.roll]; q.rotations.wing_tip_L=[0,0.16+ws.wt,0]; q.rotations.wing_R=[0.2,-ws.w1,-ws.roll]; q.rotations.wing_tip_R=[0,-0.16-ws.wt,0]; return q; }
+      if (name === 'VueloRapido') { const ws=evalWingStroke(p*6,0.62,0.52,0.72), bx=evalEyeBlink(u,[0.5]); return makeBasePose({hips:[0.32+c*0.02,0,0],spine:[0.22+s*0.02,0,0],chest:[0.12+Math.cos(p*6)*0.03,0,0],neck:[-0.24,0,0],head:[-0.28+s*0.02,0,0],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[-0.15,0.25,0.12],arm_L:[0.62+s*0.04,0.25,-0.65],forearm_L:[-0.2,0,0.1],shoulder_R:[-0.15,-0.25,-0.12],arm_R:[0.62+s*0.04,-0.25,0.65],forearm_R:[-0.2,0,-0.1],leg_L:[0.42+s*0.025,0,0.06],shin_L:[0.14,0,0],foot_L:[0.72,0,0],leg_R:[0.48+s*0.025,0,-0.06],shin_R:[0.28,0,0],foot_R:[0.75,0,0],wing_L:[0.28,ws.w1,ws.roll],wing_tip_L:[0,0.2+ws.wt,0],wing_R:[0.28,-ws.w1,-ws.roll],wing_tip_R:[0,-0.2-ws.wt,0]},[0,1.35+s*0.05,0],[0,0.86,0]); }
+      if (name === 'Descenso') { const ws=evalWingStroke(p*4,0.36,0.44,0.8), bx=evalEyeBlink(u,[0.5]); return makeBasePose({hips:[0.02,0,s*0.02],spine:[0.03,0,-s*0.015],chest:[0.02,0,0],head:[0.12+s*0.02,0,0],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],arm_L:[0.1+s*0.04,0,-0.68+s*0.08],forearm_L:[-0.35,0,0],arm_R:[0.1+s*0.04,0,0.68-s*0.08],forearm_R:[-0.35,0,0],leg_L:[-0.14,0,-0.05],shin_L:[0.35,0,0],foot_L:[0.25,0,0],leg_R:[-0.04,0,0.05],shin_R:[0.22,0,0],foot_R:[0.25,0,0],wing_L:[-0.08,ws.w1,0.25+ws.roll],wing_tip_L:[0,0.14+ws.wt,0],wing_R:[-0.08,-ws.w1,-0.25-ws.roll],wing_tip_R:[0,-0.14-ws.wt,0]},[0,1.35-smootherstep(0,1,u)*1.12,0],[0,0.86,0]); }
+
+      if (name.startsWith('IdleEspera')) {
+        const v = parseInt(name.replace('IdleEspera',''), 10), ws = evalWingStroke(p*2, 0.085, 0.28, 0.8);
+        if (v === 2) {
+          const bx = evalEyeBlink(u, [0.24, 0.74]);
+          const pose = makeBasePose({hips:[0.02,0.08+s*0.03,-0.045+s*0.022],spine:[0.05+c*0.015,-0.05-s*0.02,0.035],chest:[0.03+s*0.022,0.04+s*0.04,0.02],neck:[-0.03,s*0.16,0],head:[-0.02+c2*0.02,s*0.26,s*0.045],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,0.02+s*0.018],arm_L:[0.1+s*0.025,0.15,-0.26-c*0.02],forearm_L:[-0.65-s*0.04,0,0.35],hand_L:[b2*0.05,0,0.06],shoulder_R:[0,0,-0.02-s*0.018],arm_R:[0.06-s*0.02,-0.08,0.26+c*0.02],forearm_R:[-0.32+s*0.03,0,-0.04],hand_R:[c2*0.05,0,-0.05],wing_L:[0.08,ws.w1+0.04,ws.roll],wing_tip_L:[0,0.1+ws.wt,0],wing_R:[0.08,-ws.w1-0.04,-ws.roll],wing_tip_R:[0,-0.1-ws.wt,0]},[0,0,0],[0.028+s*0.018,0.835+b2*0.006,0]);
+          solveLegIK(pose,-1,[-0.115,0.06,0.08],[0,0.1,0],0.08); solveLegIK(pose,1,[0.105,0.06,-0.04],[0,-0.06,0],0.05); return pose;
+        }
+        if (v === 3) {
+          const pu = Math.sin(p*2), bx = evalEyeBlink(u, [0.58]);
+          const pose = makeBasePose({hips:[0.05+pu*0.015,-0.24+s*0.03,s*0.015],spine:[0.1+c*0.02,0.12-s*0.02,0],chest:[0.05+s*0.025,0.14+c*0.02,0],neck:[-0.06,-0.04,0],head:[-0.04+pu*0.018,0.02+c*0.03,0],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,0.04+pu*0.02],arm_L:[-0.26+s*0.045,0.2,-0.38-pu*0.02],forearm_L:[-0.95-c*0.05,0,0.25],hand_L:[0.08+pu*0.04,0,0.05],shoulder_R:[0,0,-0.04-pu*0.02],arm_R:[-0.18-s*0.045,-0.15,0.36+pu*0.02],forearm_R:[-0.75+c*0.05,0,-0.15],hand_R:[0.12-pu*0.04,0,-0.05],wing_L:[0.12,ws.w1+0.08,ws.roll],wing_tip_L:[0,0.12+ws.wt,0],wing_R:[0.12,-ws.w1-0.08,-ws.roll],wing_tip_R:[0,-0.12-ws.wt,0]},[0,0,0],[0,0.785+pu*0.012,0]);
+          solveLegIK(pose,-1,[-0.14,0.06,0.14],[0,0.15,0],0.09); solveLegIK(pose,1,[0.14,0.06,-0.14],[0,-0.15,0],0.09); return pose;
+        }
+        if (v === 4) {
+          const st = smootherstep(0.1,0.5,u)*(1-smootherstep(0.55,0.92,u)), bx = evalEyeBlink(u, [0.42]);
+          const pose = makeBasePose({hips:[0.02,s*0.02,0.018+s*0.015],spine:[0.04-st*0.07+c*0.012,0,-s*0.012],chest:[0.01-st*0.09+s*0.02,0,0],neck:[-0.02,st*0.13,st*0.12],head:[-0.04-st*0.05,st*0.14,st*0.17],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,st*0.14+s*0.015],shoulder_R:[0,0,-st*0.14-s*0.015],arm_L:[0.08+s*0.02,-st*0.08,-0.25-st*0.22],forearm_L:[-0.26-st*0.18,0,0.04],hand_L:[b2*0.04,0,st*0.1],arm_R:[0.08-s*0.02,st*0.08,0.25+st*0.22],forearm_R:[-0.26-st*0.18,0,-0.04],hand_R:[-b2*0.04,0,-st*0.1],wing_L:[0.06,ws.w1+st*0.28,ws.roll],wing_tip_L:[0,0.08+ws.wt+st*0.12,0],wing_R:[0.06,-ws.w1-st*0.28,-ws.roll],wing_tip_R:[0,-0.08-ws.wt-st*0.12,0]},[0,0,0],[-s*0.015,0.84+st*0.01,0]);
+          solveLegIK(pose,-1,[-0.11,0.06,0.03],[0,0.05,0],0.06); solveLegIK(pose,1,[0.11,0.06,-0.03],[0,-0.05,0],0.06); return pose;
+        }
+        if (v === 5) {
+          const bx = evalEyeBlink(u, [0.35]);
+          const pose = makeBasePose({hips:[0.02,-0.14+s*0.025,0.028+c*0.018],spine:[0.04+c*0.015,0.06,-0.02],chest:[0.02+s*0.024,0.08+s*0.015,0],neck:[-0.03,-s*0.02,0],head:[-0.03+s*0.018,0.03+c*0.04,0],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,0.02+s*0.015],arm_L:[0.12+s*0.025,0,-0.28-c*0.02],forearm_L:[-0.4+c*0.03,0,0.1],hand_L:[b2*0.04,0,0.05],shoulder_R:[0,0,-0.03-s*0.018],arm_R:[-0.36+s*0.038,-0.1,0.34+c*0.02],forearm_R:[-0.62-s*0.05,0,-0.14],hand_R:[0.22+c*0.06,b2*0.04,-0.04],wing_L:[0.08,ws.w1+0.04,ws.roll],wing_tip_L:[0,0.1+ws.wt,0],wing_R:[0.08,-ws.w1-0.04,-ws.roll],wing_tip_R:[0,-0.1-ws.wt,0]},[0,0,0],[0.018+c*0.015,0.835+b2*0.005,0]);
+          solveLegIK(pose,-1,[-0.12,0.06,0.09],[0,0.09,0],0.07); solveLegIK(pose,1,[0.12,0.06,-0.07],[0,-0.08,0],0.06); return pose;
+        }
+        if (v === 6) {
+          const bx = evalEyeBlink(u, [0.52]);
+          const pose = makeBasePose({hips:[0.01,s*0.02,c*0.018],spine:[0.04+s*0.022,0,-c*0.015],chest:[0.03+c*0.024,0,0],neck:[-0.02+s*0.012,0,0],head:[0.04+s*0.03,s*0.03,0.045*c],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,0.03+s*0.02],arm_L:[-0.28+s*0.035,0.25,-0.24-c*0.03],forearm_L:[-0.88+c*0.04,0,0.42],hand_L:[b2*0.06,0,0.08],shoulder_R:[0,0,-0.03-s*0.02],arm_R:[-0.28+s*0.035,-0.25,0.24+c*0.03],forearm_R:[-0.88+c*0.04,0,-0.42],hand_R:[b2*0.06,0,-0.08],wing_L:[0.06,ws.w1+0.02,ws.roll*1.2],wing_tip_L:[0,0.12+ws.wt*1.3,0],wing_R:[0.06,-ws.w1-0.02,-ws.roll*1.2],wing_tip_R:[0,-0.12-ws.wt*1.3,0]},[0,0,0],[c*0.012,0.84+s*0.006,0]);
+          solveLegIK(pose,-1,[-0.105,0.06,0.02],[0,0.04,0],0.05); solveLegIK(pose,1,[0.105,0.06,-0.02],[0,-0.04,0],0.05); return pose;
+        }
+        const bx = evalEyeBlink(u, [0.46]);
+        const pose = makeBasePose({hips:[0.02+c2*0.01,s*0.03,s*0.028],spine:[0.05+c*0.02,-s*0.025,-s*0.018],chest:[0.02+s*0.028,s*0.015,0],neck:[-0.04+s*0.012,c*0.035,0],head:[-0.03+s*0.022,c*0.055,-s*0.02],eyelid_L:[bx,0,0],eyelid_R:[bx,0,0],shoulder_L:[0,0,0.02+s*0.022],arm_L:[0.08+s*0.028,0.02*c,-0.22-s*0.022],forearm_L:[-0.24-c*0.03,0,0.04],hand_L:[b2*0.04,0,0.05],shoulder_R:[0,0,-0.02-s*0.022],arm_R:[0.08-s*0.025,-0.02*c,0.22+s*0.022],forearm_R:[-0.24+c*0.03,0,-0.04],hand_R:[-b2*0.04,0,-0.05],wing_L:[0.07,ws.w1,ws.roll],wing_tip_L:[0,0.08+ws.wt,0],wing_R:[0.07,-ws.w1,-ws.roll],wing_tip_R:[0,-0.08-ws.wt,0]},[0,0,0],[s*0.024,0.84+b2*0.005,0]);
+        solveLegIK(pose,-1,[-0.105,0.06,0.02],[0,0.05,0],0.06); solveLegIK(pose,1,[0.105,0.06,-0.02],[0,-0.05,0],0.06); return pose;
+      }
+
+      const neu = getCombatNeutral();
+      if (name.startsWith('AtaqueCercano')) {
+        const idx = parseInt(name.replace('AtaqueCercano',''), 10);
+        if (idx === 1) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.28,hipsPos:[0,0.785,-0.04],rot:{hips:[0.06,-0.62,0],spine:[0.08,-0.24,0],chest:[0.04,-0.28,0],head:[-0.04,0.35,0],arm_R:[-0.4,-0.52,1.02],forearm_R:[-0.48,0,-0.22],arm_L:[-0.35,0.32,-0.25]}},{t:0.54,hipsPos:[0,0.75,0.08],rot:{hips:[0.1,0.64,0],spine:[0.14,0.28,0],chest:[0.08,0.36,0],head:[-0.1,-0.45,0],arm_R:[-1.15,1.05,0.18],forearm_R:[-0.14,0,0],hand_R:[0.42,0,0],arm_L:[0.38,-0.15,-0.68]}},{t:0.76,hipsPos:[0,0.79,0.02],rot:{hips:[0.06,0.24,0],chest:[0.04,0.16,0],arm_R:[-0.72,0.45,0.24],forearm_R:[-0.42,0,-0.1]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.2});
+        if (idx === 2) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.3,hipsPos:[0,0.84,-0.03],rot:{hips:[-0.06,-0.18,0],spine:[-0.16,0,0],chest:[-0.16,0,0],head:[0.12,0,0],arm_R:[-2.52,-0.12,0.24],forearm_R:[-0.38,0,0],arm_L:[-0.44,0,-0.36]}},{t:0.56,hipsPos:[0,0.71,0.06],rot:{hips:[0.22,0.18,0],spine:[0.34,0.12,0],chest:[0.24,0.12,0],head:[-0.28,-0.12,0],arm_R:[-0.22,0.22,0.12],forearm_R:[-0.1,0,0],hand_R:[0.6,0,0],leg_L:[-0.4,0.1,-0.08],shin_L:[0.64,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.22});
+        if (idx === 3) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.26,hipsPos:[0,0.78,-0.06],rot:{hips:[0.06,-0.5,0],spine:[0.08,-0.18,0],chest:[0.04,-0.14,0],arm_R:[0.28,-0.22,0.46],forearm_R:[-1.48,0,0]}},{t:0.52,hipsPos:[0,0.73,0.15],rot:{hips:[0.18,0.42,0],spine:[0.24,0.22,0],chest:[0.14,0.2,0],head:[-0.24,-0.28,0],arm_R:[-1.52,0.06,0.08],forearm_R:[-0.06,0,0],hand_R:[0.78,0,0],arm_L:[0.48,0,-0.58],leg_L:[-0.54,0.12,-0.06],shin_L:[0.8,0,0],leg_R:[0.44,-0.1,0.06],shin_R:[0.18,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.2});
+        if (idx === 4) return sampleFluidKeyframes(u, neu, [{t:0,rot:{root:[0,0,0]}},{t:0.22,hipsPos:[0,0.77,0],rot:{root:[0,-0.55,0],arm_R:[-1.12,-0.32,1.18],forearm_R:[-0.18,0,0],arm_L:[-0.62,0,-0.82]}},{t:0.54,hipsPos:[0,0.76,0],rot:{root:[0,Math.PI,0],spine:[0.18,0.22,0],arm_R:[-1.38,0.12,1.38],forearm_R:[-0.14,0,0],hand_R:[0.38,0,0],arm_L:[0.22,0,-0.92]}},{t:0.82,hipsPos:[0,0.8,0],rot:{root:[0,Math.PI*2,0],arm_R:[-0.68,0.42,0.52]}},{t:1,rot:{root:[0,Math.PI*2,0]}}], {wingHz:3,wingAmp:0.28,useOverlap:false});
+        if (idx === 5) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.34,rootPos:[0,0.24,0],hipsPos:[0,0.86,0],rot:{hips:[-0.08,0,0],spine:[-0.18,0,0],chest:[-0.2,0,0],head:[0.14,0,0],arm_R:[-2.68,0.25,0.18],forearm_R:[-0.46,0,0],arm_L:[-2.48,-0.25,-0.18],forearm_L:[-0.56,0,0],leg_L:[-0.24,0,-0.05],shin_L:[0.58,0,0]}},{t:0.62,rootPos:[0,0,0],hipsPos:[0,0.62,0.08],rot:{hips:[0.26,0.1,0],spine:[0.4,0,0],chest:[0.3,0,0],head:[-0.32,0,0],arm_R:[-0.16,0.16,0.12],forearm_R:[-0.12,0,0],hand_R:[0.64,0,0],arm_L:[-0.24,-0.16,-0.22],leg_L:[-0.6,0.1,-0.08],shin_L:[0.98,0,0]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.3});
+        if (idx === 6) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.19,hipsPos:[0,0.78,-0.02],rot:{hips:[0.05,-0.48,0],arm_R:[-0.82,-0.42,0.92]}},{t:0.39,hipsPos:[0,0.76,0.06],rot:{hips:[0.09,0.48,0],chest:[0.1,0.32,0],arm_R:[-1.14,0.88,0.15],hand_R:[0.34,0,0]}},{t:0.68,hipsPos:[0,0.76,0.06],rot:{hips:[0.09,-0.52,0],chest:[0.08,-0.36,0],arm_R:[-1.28,-0.78,1.18],forearm_R:[-0.14,0,0],hand_R:[0.38,0,0]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.24});
+        if (idx === 7) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.28,hipsPos:[0,0.56,0],rot:{hips:[0.22,-0.56,0],spine:[0.28,-0.16,0],leg_L:[-0.86,0.1,-0.1],shin_L:[1.46,0,0],arm_R:[-0.42,-0.32,0.96]}},{t:0.58,hipsPos:[0,0.54,0.08],rot:{hips:[0.26,0.66,0],spine:[0.32,0.32,0],arm_R:[-0.86,1.08,0.46],forearm_R:[-0.1,0,0],hand_R:[0.42,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.24});
+        if (idx === 8) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.2,hipsPos:[0,0.64,0],rot:{leg_L:[-0.56,0,-0.06],shin_L:[1.08,0,0],arm_R:[-1.85,0,0.36]}},{t:0.48,rootPos:[0,0.56,0],hipsPos:[0,0.85,0],rot:{hips:[-0.1,0.22,0],spine:[0.22,0.22,0],arm_R:[-0.34,0.48,0.2],forearm_R:[-0.14,0,0],hand_R:[0.54,0,0],leg_L:[0.16,0,-0.05],shin_L:[0.56,0,0],foot_L:[0.46,0,0]}},{t:0.78,rootPos:[0,0,0],hipsPos:[0,0.72,0],rot:{}},{t:1,rootPos:[0,0,0],rot:{}}], {wingHz:4,wingAmp:0.36});
+        if (idx === 9) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.3,rootPos:[0,0,-0.22],hipsPos:[0,0.75,0],rot:{hips:[-0.12,-0.22,0],spine:[-0.12,0,0],arm_L:[-0.88,0.36,-0.26],forearm_L:[-1.18,0,0.3],arm_R:[0.22,-0.22,0.42]}},{t:0.6,rootPos:[0,0,0.14],hipsPos:[0,0.78,0],rot:{hips:[0.16,0.4,0],spine:[0.22,0.24,0],arm_R:[-1.48,0.16,0.1],forearm_R:[-0.08,0,0],hand_R:[0.72,0,0]}},{t:1,rootPos:[0,0,0],rot:{}}], {wingHz:2,wingAmp:0.24});
+        if (idx === 10) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.28,hipsPos:[0,0.78,-0.04],rot:{hips:[0.05,0.38,0],spine:[0.08,0.26,0],arm_R:[-0.48,0.28,0.68],forearm_R:[-1.28,0,0]}},{t:0.54,hipsPos:[0,0.75,0.13],rot:{hips:[0.18,-0.48,0],spine:[0.22,-0.3,0],chest:[0.14,-0.24,0],arm_R:[-1.28,-0.22,0.15],forearm_R:[-0.14,0,0],arm_L:[0.32,0,-0.68]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.22});
+        if (idx === 11) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.34,hipsPos:[0,0.73,-0.06],rot:{hips:[0.05,-0.78,0],spine:[0.08,-0.38,0],chest:[-0.06,-0.28,0],arm_R:[-1.64,-0.42,1.14],forearm_R:[-0.46,0,0]}},{t:0.62,hipsPos:[0,0.69,0.15],rot:{hips:[0.24,0.74,0],spine:[0.3,0.4,0],chest:[0.2,0.34,0],arm_R:[-0.74,0.98,0.15],forearm_R:[-0.1,0,0],hand_R:[0.48,0,0],arm_L:[0.42,0,-0.82]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.26});
+        return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.25,hipsPos:[0,0.78,0.04],rot:{hips:[0.06,0.42,0],arm_R:[-1.14,0.68,0.2],forearm_R:[-0.18,0,0],hand_R:[0.38,0,0]}},{t:0.56,hipsPos:[0,0.75,0],rot:{hips:[0.08,-0.38,0],chest:[0.08,-0.18,0],arm_R:[-0.88,-0.28,0.78],forearm_R:[-0.92,0,-0.2],arm_L:[-0.46,0.22,-0.46],forearm_L:[-0.88,0,0.2]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.2});
+      }
+
+      const idx = parseInt(name.replace('AtaqueLejano',''), 10);
+      if (idx === 1) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.44,hipsPos:[0,0.75,0],rot:{hips:[-0.04,0,0],spine:[-0.06,0,0],chest:[-0.08,0,0],arm_L:[-0.88,0.48,-0.26],forearm_L:[-1.18,0,0.36],arm_R:[-0.88,-0.48,0.26],forearm_R:[-1.18,0,-0.36],wing_L:[0.14,0.64,0.24],wing_R:[0.14,-0.64,-0.24]}},{t:0.72,hipsPos:[0,0.84,0],rot:{chest:[-0.15,0,0],arm_L:[-1.42,0.2,-0.68],forearm_L:[-0.28,0,0],arm_R:[-1.42,-0.2,0.68],forearm_R:[-0.28,0,0]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.26});
+      if (idx === 2) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.28,hipsPos:[0,0.78,-0.04],rot:{hips:[0.04,-0.42,0],chest:[0.02,-0.26,0],arm_R:[-0.92,-0.38,0.68],forearm_R:[-1.05,0,0]}},{t:0.55,hipsPos:[0,0.77,0.08],rot:{hips:[0.12,0.36,0],spine:[0.16,0.2,0],chest:[0.08,0.22,0],arm_R:[-1.48,0.12,0.1],forearm_R:[-0.08,0,0],hand_R:[0.48,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.2});
+      if (idx === 3) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.25,rot:{hips:[0.06,0.28,0],arm_R:[-1.44,0.1,0.15],forearm_R:[-0.1,0,0],arm_L:[-0.46,0.22,-0.36],forearm_L:[-0.98,0,0]}},{t:0.5,rot:{hips:[0.06,-0.28,0],arm_L:[-1.44,-0.1,-0.15],forearm_L:[-0.1,0,0],arm_R:[-0.46,-0.22,0.36],forearm_R:[-0.98,0,0]}},{t:0.74,rot:{hips:[0.08,0.3,0],arm_R:[-1.48,0.12,0.12],forearm_R:[-0.08,0,0]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.22});
+      if (idx === 4) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.24,hipsPos:[0,0.76,-0.05],rot:{hips:[-0.06,-0.15,0],spine:[-0.08,0,0],arm_R:[-1.54,-0.08,0.12],forearm_R:[-0.12,0,0],arm_L:[-1.4,0.28,-0.15],forearm_L:[-0.46,0,0]}},{t:0.68,hipsPos:[0,0.74,-0.08],rot:{hips:[-0.1,-0.15,0],spine:[-0.12,0,0],chest:[-0.08,0,0],arm_R:[-1.58,-0.05,0.12],forearm_R:[-0.08,0,0],arm_L:[-1.42,0.28,-0.15],forearm_L:[-0.42,0,0]}},{t:1,rot:{}}], {wingHz:4,wingAmp:0.26});
+      if (idx === 5) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.34,rot:{hips:[0.04,-0.58,0],spine:[0.06,-0.26,0],arm_R:[-2.18,-0.32,0.36],forearm_R:[-0.46,0,0]}},{t:0.62,hipsPos:[0,0.75,0.1],rot:{hips:[0.18,0.48,0],spine:[0.24,0.3,0],arm_R:[-1.34,0.2,0.15],forearm_R:[-0.1,0,0],hand_R:[0.48,0,0],arm_L:[0.32,0,-0.58]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.24});
+      if (idx === 6) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.34,rootPos:[0,0.18,0],rot:{spine:[-0.12,0,0],arm_R:[-2.48,0,0.18],forearm_R:[-0.26,0,0],arm_L:[-1.14,0.22,-0.36]}},{t:0.62,rootPos:[0,0,0],hipsPos:[0,0.71,0.06],rot:{hips:[0.18,0.1,0],spine:[0.28,0,0],arm_R:[-0.54,0,0.15],forearm_R:[-0.24,0,0],hand_R:[0.38,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.24});
+      if (idx === 7) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.3,hipsPos:[0,0.74,0],rot:{hips:[0.18,-0.38,0],spine:[0.22,-0.18,0],arm_R:[-0.46,-0.36,0.78]}},{t:0.6,hipsPos:[0,0.76,0.06],rot:{hips:[0.14,0.48,0],spine:[0.18,0.26,0],arm_R:[-1.08,0.58,0.26],hand_R:[0.42,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.2});
+      if (idx === 8) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.44,rootPos:[0,0.2,0],rot:{hips:[-0.04,0,0],spine:[-0.14,0,0],chest:[-0.16,0,0],head:[-0.24,0,0],arm_L:[-2.28,-0.16,-0.46],forearm_L:[-0.3,0,0],arm_R:[-2.28,0.16,0.46],forearm_R:[-0.3,0,0]}},{t:0.7,rootPos:[0,0.12,0],rot:{spine:[-0.08,0,0],arm_L:[-1.58,0,-0.88],arm_R:[-1.58,0,0.88]}},{t:1,rootPos:[0,0,0],rot:{}}], {wingHz:3,wingAmp:0.3,blinkAt:[0.35,0.65]});
+      if (idx === 9) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.3,hipsPos:[0,0.75,0],rot:{spine:[0.14,0,0],arm_L:[-0.98,0.66,-0.15],forearm_L:[-1.26,0,0],arm_R:[-0.98,-0.66,0.15],forearm_R:[-1.26,0,0]}},{t:0.62,hipsPos:[0,0.86,0],rot:{spine:[-0.12,0,0],chest:[-0.16,0,0],head:[-0.2,0,0],arm_L:[-1.24,-0.22,-1.08],forearm_L:[-0.24,0,0],arm_R:[-1.24,0.22,1.08],forearm_R:[-0.24,0,0]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.3});
+      if (idx === 10) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.32,hipsPos:[0,0.84,0],rot:{spine:[-0.08,0.26,0],arm_R:[-1.98,0.36,0.36],forearm_R:[-0.36,0,0]}},{t:0.62,hipsPos:[0,0.71,0.06],rot:{hips:[0.18,0,0],spine:[0.28,0,0],arm_R:[-0.74,0,0.15],arm_L:[-0.74,0,-0.15]}},{t:1,rot:{}}], {wingHz:3,wingAmp:0.26});
+      if (idx === 11) return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.36,rot:{hips:[0.04,0.86,0],spine:[0.05,0.25,0],chest:[0.04,0.25,0],head:[0,-0.96,0],arm_L:[-1.46,-0.25,-0.25],forearm_L:[-0.14,0,0],arm_R:[-1.36,-0.36,0.86],forearm_R:[-1.56,0,0]}},{t:0.66,rot:{hips:[0.04,0.86,0],spine:[0.05,0.25,0],chest:[0.04,0.25,0],head:[0,-0.96,0],arm_L:[-1.46,-0.25,-0.25],forearm_L:[-0.14,0,0],arm_R:[-1.24,-0.58,1.08],forearm_R:[-1.22,0,0]}},{t:1,rot:{}}], {wingHz:2,wingAmp:0.18});
+      return sampleFluidKeyframes(u, neu, [{t:0,rot:{}},{t:0.34,rootPos:[0,0.36,0],rot:{hips:[0.1,0,0],spine:[0.16,0,0],arm_L:[-0.88,0.42,-0.3],forearm_L:[-1.12,0,0],arm_R:[-0.88,-0.42,0.3],forearm_R:[-1.12,0,0]}},{t:0.64,rootPos:[0,0.48,0],rot:{spine:[-0.16,0,0],chest:[-0.18,0,0],head:[-0.22,0,0],arm_L:[-1.52,-0.22,-1.28],forearm_L:[-0.14,0,0],arm_R:[-1.52,0.22,1.28],forearm_R:[-0.14,0,0],leg_L:[0.15,0,-0.1],leg_R:[0.15,0,0.1]}},{t:1,rootPos:[0,0,0],rot:{}}], {wingHz:5,wingAmp:0.4});
+    }
+
+    function bakeClip(meta) {
+      const fps = 30, frames = Math.max(12, Math.round(meta.duration * fps));
+      const times = [], rPos = [], hPos = [], qBuf = {}, prev = {};
+      ALL_BONES.forEach((b) => { qBuf[b] = []; prev[b] = new THREE.Quaternion(); });
+      const e = new THREE.Euler(0,0,0,'XYZ'), q = new THREE.Quaternion();
+      for (let i = 0; i <= frames; i++) {
+        const u = i / frames; times.push(Number((u * meta.duration).toFixed(4)));
+        const p = evaluatePose(meta.name, u);
+        rPos.push(...p.rootPos); hPos.push(...p.hipsPos);
+        for (const b of ALL_BONES) {
+          const r = p.rotations[b] || [0,0,0]; e.set(r[0], r[1], r[2], 'XYZ'); q.setFromEuler(e);
+          if (i > 0 && prev[b].dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+          prev[b].copy(q); qBuf[b].push(q.x, q.y, q.z, q.w);
+        }
+      }
+      const tracks = [new THREE.VectorKeyframeTrack('root.position', times, rPos), new THREE.VectorKeyframeTrack('hips.position', times, hPos)];
+      for (const b of ALL_BONES) tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', times, qBuf[b]));
+      return new THREE.AnimationClip(meta.name, meta.duration, tracks);
+    }
+
+    const clips = ANIMATION_CATALOG.map(bakeClip);
+    const clipByName = new Map(clips.map((c) => [c.name, c]));
+    const metaByName = new Map(ANIMATION_CATALOG.map((m) => [m.name, m]));
+
+    // Scene Setup
+    const container = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#e2e8f0');
+    scene.fog = new THREE.Fog('#e2e8f0', 12, 26);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+    camera.position.set(2.95, 2.1, 4.1);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.06; controls.target.set(-0.35, 1.02, 0);
+    controls.minDistance = 1.8; controls.maxDistance = 9.5; controls.maxPolarAngle = Math.PI * 0.56;
+
+    scene.add(new THREE.HemisphereLight('#f0f9ff', '#94a3b8', 0.85));
+    const key = new THREE.DirectionalLight('#fff7ed', 1.65);
+    key.position.set(3.8, 6.2, 4.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -3.6; key.shadow.camera.right = 3.6; key.shadow.camera.top = 3.8; key.shadow.camera.bottom = -1.5;
+    key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; scene.add(key);
+    const rim = new THREE.DirectionalLight('#bae6fd', 0.9); rim.position.set(-3.5, 3.2, -3.6); scene.add(rim);
+
+    const groundGroup = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(8.5, 48), new THREE.MeshStandardMaterial({ color: '#d8e1ec', roughness: 0.92 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; groundGroup.add(floor);
+    const grid = new THREE.GridHelper(12, 24, '#94a3b8', '#cbd5e1'); grid.position.y = 0.002;
+    grid.material.transparent = true; grid.material.opacity = 0.32; groundGroup.add(grid);
+    scene.add(groundGroup);
+
+    let equippedWeapon = 'espada';
+    const rack = buildWeaponRack(equippedWeapon);
+    scene.add(rack.rackGroup);
+
+    let recipe = createRecipe(0);
+    let charRig = buildCharacter(recipe);
+    scene.add(charRig.group);
+
+    function equipWeapon(id) {
+      while (charRig.weapon_socket.children.length > 0) charRig.weapon_socket.remove(charRig.weapon_socket.children[0]);
+      charRig.weapon_socket.add(buildWeapon(id));
+      equippedWeapon = id;
+      rack.setSelected(id);
+      const label = WEAPON_CATALOG.find((w) => w.id === id)?.label || id;
+      document.getElementById('equippedInfo').textContent = 'Equipada en weapon_socket: ' + label;
+    }
+    equipWeapon(equippedWeapon);
+
+    let mixer = new THREE.AnimationMixer(charRig.group);
+    let actions = {};
+    let currentAnim = 'IdleAlasTierra';
+    let isPlaying = true;
+    let speed = 1.0;
+
+    function bindClips() {
+      actions = {};
+      for (const c of clips) {
+        const a = mixer.clipAction(c);
+        const m = metaByName.get(c.name);
+        if (m && !m.loop) { a.loop = THREE.LoopOnce; a.clampWhenFinished = true; }
+        else a.loop = THREE.LoopRepeat;
+        actions[c.name] = a;
+      }
+      mixer.addEventListener('finished', (e) => {
+        if ((e.action === actions.Despegue && currentAnim === 'Despegue') || (e.action === actions.TransicionTierraVuelo && currentAnim === 'TransicionTierraVuelo')) {
+          const nxt = actions.Vuelo; nxt.reset().setEffectiveWeight(1).play(); e.action.crossFadeTo(nxt, 0.22, false);
+          currentAnim = 'Vuelo'; syncClipSelect();
+        } else if (e.action === actions.AterrizajeAlas && currentAnim === 'AterrizajeAlas') {
+          const nxt = actions.IdleAlasTierra; nxt.reset().setEffectiveWeight(1).play(); e.action.crossFadeTo(nxt, 0.24, false);
+          currentAnim = 'IdleAlasTierra'; syncClipSelect();
+        }
+      });
+    }
+    bindClips();
+    actions[currentAnim].play();
+
+    // Procedural Web Audio FX
+    class SoundFX {
+      constructor() { this.ctx = null; this.master = null; this.noise = null; this.windG = null; this.hovG = null; this.enabled = true; this.lastA = null; this.lastC = -1; this.cue = false; this.prevT = 0; }
+      ensure() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!this.ctx) {
+          this.ctx = new Ctx();
+          const comp = this.ctx.createDynamicsCompressor();
+          this.master = this.ctx.createGain(); this.master.gain.value = this.enabled ? 0.72 : 0;
+          comp.connect(this.master); this.master.connect(this.ctx.destination);
+          const len = Math.floor(this.ctx.sampleRate * 2); this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = this.noise.getChannelData(0); let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+          for (let i=0;i<len;i++){ const w=Math.random()*2-1; b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.969*b2+w*0.153852; b3=0.8665*b3+w*0.3104856; b4=0.55*b4+w*0.5329522; b5=-0.7616*b5-w*0.016898; ch[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926; }
+          const ws = this.ctx.createBufferSource(); ws.buffer = this.noise; ws.loop = true;
+          const wf = this.ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 560;
+          this.windG = this.ctx.createGain(); this.windG.gain.value = 0; ws.connect(wf); wf.connect(this.windG); this.windG.connect(comp); ws.start();
+          const hs = this.ctx.createBufferSource(); hs.buffer = this.noise; hs.loop = true;
+          const hf = this.ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 340;
+          this.hovG = this.ctx.createGain(); this.hovG.gain.value = 0; hs.connect(hf); hf.connect(this.hovG); this.hovG.connect(comp); hs.start();
+        }
+        return this.ctx;
+      }
+      unlock() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume().catch(()=>{}); }
+      setEnabled(v) { this.enabled = v; if (v) this.unlock(); if (this.ctx && this.master) this.master.gain.setTargetAtTime(v ? 0.72 : 0, this.ctx.currentTime, 0.04); }
+      flap(inten, sc) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime, dur = Math.max(0.09, 0.19 / Math.max(0.5, sc));
+        const s = this.ctx.createBufferSource(); s.buffer = this.noise;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+        const fr = (320 + inten * 420) * Math.min(1.4, Math.max(0.75, sc));
+        f.frequency.setValueAtTime(fr * 1.25, now); f.frequency.exponentialRampToValueAtTime(Math.max(120, fr * 0.55), now + dur);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.16 + inten * 0.25, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        s.connect(f); f.connect(g); g.connect(this.master); s.start(now, Math.random(), dur + 0.02);
+      }
+      whoosh(sc) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime + 0.14;
+        const s = this.ctx.createBufferSource(); s.buffer = this.noise;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(950 * sc, now); f.frequency.exponentialRampToValueAtTime(260, now + 0.22);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.26, now + 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        s.connect(f); f.connect(g); g.connect(this.master); s.start(now, 0.2, 0.26);
+      }
+      update(anim, playing, sc, t) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        if (anim !== this.lastA) { this.lastA = anim; this.lastC = -1; this.cue = false; this.prevT = t; }
+        if (t < this.prevT - 0.08) { this.cue = false; this.lastC = -1; }
+        this.prevT = t;
+        const flying = anim === 'Vuelo' || anim === 'AleteoVuelo' || anim === 'VueloRapido';
+        const hov = anim === 'Flotar' || anim === 'AleteoFlotar';
+        this.windG.gain.setTargetAtTime(playing && this.enabled && flying ? 0.11 : 0, now, 0.12);
+        this.hovG.gain.setTargetAtTime(playing && this.enabled && hov ? 0.1 : 0, now, 0.14);
+        if (!playing || !this.enabled) return;
+        if (!this.cue && (anim.startsWith('Ataque') || anim === 'Despegue' || anim === 'TransicionTierraVuelo')) { this.cue = true; this.whoosh(sc); }
+        if (anim === 'Caminar' || anim === 'Correr') {
+          const sHz = anim === 'Correr' ? 2 / 0.65 : 2.0, cyc = Math.floor(t * sHz + 0.05);
+          if (cyc !== this.lastC) { this.lastC = cyc; this.flap(0.18, sc * 1.4); }
+          return;
+        }
+        const wMap = { IdleAlasTierra:2.4, AleteoTierra:3.3, Despegue:6, TransicionTierraVuelo:5, AleteoDespegue:5.5, Flotar:2, AleteoFlotar:2.2, Vuelo:3.5, AleteoVuelo:4.4, VueloRapido:5, Descenso:2.2, AterrizajeAlas:3.1 };
+        const hz = wMap[anim];
+        if (hz) { const cyc = Math.floor(t * hz + 0.75); if (cyc !== this.lastC) { this.lastC = cyc; this.flap(hz > 4 ? 0.8 : 0.4, sc); } }
+      }
+    }
+    const sound = new SoundFX();
+    window.addEventListener('pointerdown', () => sound.unlock(), { passive: true });
+    window.addEventListener('keydown', () => sound.unlock(), { passive: true });
+
+    // UI Population
+    const wSelect = document.getElementById('weaponSelect');
+    WEAPON_CATALOG.forEach((w) => { const o = document.createElement('option'); o.value = w.id; o.textContent = w.label; wSelect.appendChild(o); });
+    wSelect.value = equippedWeapon;
+    wSelect.addEventListener('change', () => rack.setSelected(wSelect.value));
+    document.getElementById('btnEquipWeapon').addEventListener('click', () => { sound.unlock(); equipWeapon(wSelect.value); refreshLinks(); });
+    document.getElementById('chkAllWeapons').addEventListener('change', (e) => { rack.rackGroup.visible = e.target.checked; });
+
+    let activeCat = 'all';
+    const clipSelect = document.getElementById('clipSelect');
+    function populateClipSelect() {
+      const list = activeCat === 'all' ? ANIMATION_CATALOG : ANIMATION_CATALOG.filter((m) => m.category === activeCat);
+      clipSelect.innerHTML = '';
+      list.forEach((m) => { const o = document.createElement('option'); o.value = m.name; o.textContent = m.name + ' — ' + m.label; clipSelect.appendChild(o); });
+      if (!list.some((m) => m.name === currentAnim) && list.length > 0) switchAnim(list[0].name);
+      else clipSelect.value = currentAnim;
+    }
+    function syncClipSelect() {
+      if (Array.from(clipSelect.options).some((o) => o.value === currentAnim)) clipSelect.value = currentAnim;
+    }
+    function switchAnim(name) {
+      sound.unlock();
+      const meta = metaByName.get(name);
+      if (name === currentAnim) { if (meta && !meta.loop) actions[name].reset().play(); return; }
+      const prev = actions[currentAnim], next = actions[name];
+      next.reset().setEffectiveWeight(1).play();
+      prev.crossFadeTo(next, 0.26, false);
+      currentAnim = name;
+      syncClipSelect();
+      refreshSingleClipLink();
+    }
+    document.querySelectorAll('#catTabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#catTabs button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        populateClipSelect();
+      });
+    });
+    clipSelect.addEventListener('change', () => switchAnim(clipSelect.value));
+    populateClipSelect();
+
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      sound.unlock();
+      isPlaying = !isPlaying;
+      if (isPlaying) { const m = metaByName.get(currentAnim); const a = actions[currentAnim]; if (m && !m.loop && a.time >= a.getClip().duration - 0.02) a.reset().play(); }
+      e.target.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => { sound.unlock(); isPlaying = true; document.getElementById('btnPlayPause').textContent = 'Pausar'; actions[currentAnim].reset().play(); });
+    document.getElementById('speedSlider').addEventListener('input', (e) => { speed = parseFloat(e.target.value); document.getElementById('speedVal').textContent = speed.toFixed(2) + 'x'; });
+    document.getElementById('chkSound').addEventListener('change', (e) => sound.setEnabled(e.target.checked));
+    document.getElementById('chkAutoRotate').addEventListener('change', (e) => { controls.autoRotate = e.target.checked; });
+    document.getElementById('chkGround').addEventListener('change', (e) => { groundGroup.visible = e.target.checked; });
+    document.getElementById('btnToggleDock').addEventListener('click', (e) => {
+      const wrap = document.getElementById('dockWrap');
+      wrap.classList.toggle('collapsed');
+      e.target.textContent = wrap.classList.contains('collapsed') ? 'Mostrar controles' : 'Ocultar controles';
+    });
+
+    // Exports & Runtime Blob URLs
+    const exporter = new GLTFExporter();
+    const blobUrls = {};
+    function setLink(id, blob, filename) {
+      if (blobUrls[id]) URL.revokeObjectURL(blobUrls[id]);
+      const url = URL.createObjectURL(blob); blobUrls[id] = url;
+      const el = document.getElementById(id); el.href = url; el.download = filename; el.textContent = url;
+      console.log('LINK DIRECTO (' + filename + '):', url);
+      return url;
+    }
+    function triggerDl(url, filename) { const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+
+    function buildJsonPayload() {
+      return {
+        generator: 'Flyff · Rakion · Mu Online Animation Studio',
+        skeletonBones: [...ALL_BONES, 'weapon_socket'],
+        locomotionVelocities: LOCOMOTION_VELOCITIES,
+        clipCount: clips.length,
+        animations: clips.map((c) => ({
+          name: c.name, duration: c.duration,
+          tracks: c.tracks.map((tr) => ({ name: tr.name, type: tr.ValueTypeName, times: Array.from(tr.times), values: Array.from(tr.values) }))
+        }))
+      };
+    }
+
+    function exportGlb(targetClips, filename) {
+      return new Promise((resolve) => {
+        exporter.parse(charRig.group, (res) => {
+          resolve({ blob: new Blob([res], { type: 'model/gltf-binary' }), filename });
+        }, () => {
+          const json = JSON.stringify(buildJsonPayload(), null, 2);
+          resolve({ blob: new Blob([json], { type: 'application/json' }), filename: filename.replace(/\.glb$/i, '.json') });
+        }, { binary: true, animations: targetClips });
+      });
+    }
+
+    async function refreshSingleClipLink() {
+      const clip = clipByName.get(currentAnim) || clips[0];
+      const res = await exportGlb([clip], clip.name + '.glb');
+      return setLink('directClipGlbLink', res.blob, res.filename);
+    }
+
+    function getCleanHtmlBlob() {
+      const clone = document.documentElement.cloneNode(true);
+      const vp = clone.querySelector('#viewport'); if (vp) vp.innerHTML = '';
+      ['directAllGlbLink','directClipGlbLink','directJsonLink','directHtmlLink'].forEach((id) => {
+        const a = clone.querySelector('#' + id); if (a) { a.setAttribute('href', '#'); a.textContent = 'Generando Blob...'; }
+      });
+      return new Blob(['<!doctype html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+    }
+
+    async function refreshLinks() {
+      const allRes = await exportGlb(clips, 'flyff_rakion_mu_48_clips.glb');
+      setLink('directAllGlbLink', allRes.blob, allRes.filename);
+      await refreshSingleClipLink();
+      const jsonBlob = new Blob([JSON.stringify(buildJsonPayload(), null, 2)], { type: 'application/json' });
+      setLink('directJsonLink', jsonBlob, 'flyff_rakion_mu_48_clips.json');
+      setLink('directHtmlLink', getCleanHtmlBlob(), 'flyff_rakion_mu_studio.html');
+    }
+
+    document.getElementById('btnRandomize').addEventListener('click', () => {
+      sound.unlock();
+      const t = actions[currentAnim].time;
+      scene.remove(charRig.group); mixer.stopAllAction();
+      recipe = createRecipe(); charRig = buildCharacter(recipe); equipWeapon(equippedWeapon); scene.add(charRig.group);
+      mixer = new THREE.AnimationMixer(charRig.group); bindClips();
+      actions[currentAnim].reset(); actions[currentAnim].time = t; actions[currentAnim].play(); mixer.update(0);
+      document.getElementById('charInfo').textContent = recipe.label + ' · Alas: ' + recipe.wingStyle + ' · 48 Clips';
+      refreshLinks();
+    });
+
+    document.getElementById('btnDownloadAllGlb').addEventListener('click', async () => {
+      const res = await exportGlb(clips, 'flyff_rakion_mu_48_clips.glb');
+      triggerDl(setLink('directAllGlbLink', res.blob, res.filename), res.filename);
+    });
+    document.getElementById('btnDownloadSingleGlb').addEventListener('click', async () => {
+      const clip = clipByName.get(currentAnim) || clips[0];
+      const res = await exportGlb([clip], clip.name + '.glb');
+      triggerDl(setLink('directClipGlbLink', res.blob, res.filename), res.filename);
+    });
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const jb = new Blob([JSON.stringify(buildJsonPayload(), null, 2)], { type: 'application/json' });
+      triggerDl(setLink('directJsonLink', jb, 'flyff_rakion_mu_48_clips.json'), 'flyff_rakion_mu_48_clips.json');
+    });
+    document.getElementById('btnDownloadHtml').addEventListener('click', () => {
+      const hb = getCleanHtmlBlob();
+      triggerDl(setLink('directHtmlLink', hb, 'flyff_rakion_mu_studio.html'), 'flyff_rakion_mu_studio.html');
+    });
+
+    refreshLinks();
+
+    let last = performance.now();
+    function tick() {
+      requestAnimationFrame(tick);
+      const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (isPlaying) {
+        mixer.timeScale = speed; mixer.update(dt);
+        if (currentAnim === 'Caminar' || currentAnim === 'Correr') {
+          grid.position.z -= dt * speed * LOCOMOTION_VELOCITIES[currentAnim];
+          if (grid.position.z <= -0.5) grid.position.z += 0.5;
+        } else if (grid.position.z !== 0) {
+          grid.position.z = 0;
+        }
+      }
+      sound.update(currentAnim, isPlaying, speed, actions[currentAnim] ? actions[currentAnim].time : 0);
+      controls.target.y = THREE.MathUtils.damp(controls.target.y, 0.92 + Math.max(0, charRig.root.position.y) * 0.56, 5, dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
